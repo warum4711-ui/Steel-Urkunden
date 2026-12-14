@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="Steel Urkunden"
         android:icon="@mipmap/ic_launcher"
@@ -28,5 +29,10 @@
                 <data android:scheme="content" android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <provider
+            android:name=".PhotoProvider"
+            android:authorities="at.kellerberg.steelurkunden.photo"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

@@ -17,11 +17,19 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import android.provider.MediaStore;
+
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends Activity {
     private static final int REQ_FILE = 4711;
+    private static final int REQ_CAM = 4712;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -59,6 +67,20 @@ public class MainActivity extends Activity {
                                              FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
+                if (params != null && params.isCaptureEnabled()) {
+                    try {
+                        File f = PhotoProvider.photoFile(MainActivity.this);
+                        if (f.exists()) f.delete();
+                        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        Uri out = Uri.parse("content://" + PhotoProvider.AUTHORITY + "/stage_photo.jpg");
+                        cam.putExtra(MediaStore.EXTRA_OUTPUT, out);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(cam, REQ_CAM);
+                        return true;
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Keine Kamera-App gefunden – bitte ein Foto aus der Galerie wählen", Toast.LENGTH_LONG).show();
+                    }
+                }
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
@@ -119,7 +141,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQ_FILE || fileCallback == null) return;
+        if (fileCallback == null) return;
+        if (requestCode == REQ_CAM) {
+            File f = PhotoProvider.photoFile(this);
+            fileCallback.onReceiveValue(resultCode == RESULT_OK && f.exists() && f.length() > 0 ? new Uri[]{ Uri.fromFile(f) } : null);
+            fileCallback = null;
+            return;
+        }
+        if (requestCode != REQ_FILE) return;
         Uri[] result = null;
         if (resultCode == RESULT_OK && data != null && data.getData() != null) {
             result = new Uri[]{ data.getData() };
@@ -144,7 +173,80 @@ public class MainActivity extends Activity {
         pm.print(name, adapter, attrs);
     }
 
+    private byte[] httpGet(String address) throws Exception {
+        String u = address;
+        for (int hop = 0; hop < 8; hop++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(60000);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) SteelUrkunden");
+            c.setRequestProperty("Accept", "application/pdf,*/*");
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) {
+                String loc = c.getHeaderField("Location");
+                c.disconnect();
+                if (loc == null) throw new Exception("Weiterleitung ohne Ziel");
+                u = new URL(new URL(u), loc).toString();
+                continue;
+            }
+            if (code != 200) { c.disconnect(); throw new Exception("Server antwortet mit Fehler " + code); }
+            InputStream in = c.getInputStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[32768];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            in.close();
+            c.disconnect();
+            return out.toByteArray();
+        }
+        throw new Exception("Zu viele Weiterleitungen");
+    }
+
+    private void js(final String code) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() { web.evaluateJavascript(code, null); }
+        });
+    }
+
     private class Bridge {
+        @JavascriptInterface
+        public void download(final String id, final String url) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        byte[] data = httpGet(url);
+                        String b64 = Base64.encodeToString(data, Base64.NO_WRAP);
+                        int ch = 512 * 1024;
+                        int total = Math.max(1, (b64.length() + ch - 1) / ch);
+                        for (int i = 0; i < total; i++) {
+                            String part = b64.substring(i * ch, Math.min(b64.length(), (i + 1) * ch));
+                            js("window.onNativeChunk(" + JSONObject.quote(id) + "," + i + "," + total + ",'" + part + "')");
+                        }
+                    } catch (Exception e) {
+                        String msg = e.getMessage() == null ? e.toString() : e.getMessage();
+                        js("window.onNativeDownloadError(" + JSONObject.quote(id) + "," + JSONObject.quote("Download fehlgeschlagen: " + msg) + ")");
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Kein Browser gefunden", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void print(final String jobName) {
             runOnUiThread(new Runnable() {

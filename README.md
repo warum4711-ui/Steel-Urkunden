@@ -9,6 +9,10 @@ https://github.com/warum4711-ui/Steel-Urkunden/releases/latest/download/SteelUrk
 
 Am Tablet öffnen → installieren → bei Nachfrage „Apps aus unbekannten Quellen“ erlauben.
 
+**Reiter (in Match-Reihenfolge):** Stages (Standard-Stages, Stage-Editor, Foto-Bemaßung) · Ablauf · Kommandos ·
+General Briefing · Stagebriefings · Sonstiges · Regeln (SCSA, ÖSchO, BDS Steel Challenge, BDS Speed Steel –
+einmal laden, dann offline) · Ergebnislisten · Urkunden (eigene Formate, Logo-Auswahl).
+
 Die .psc kann über „Ergebnis laden“ gewählt oder aus PractiScore / dem Dateimanager per
 „Teilen“ direkt an die App geschickt werden.
 
