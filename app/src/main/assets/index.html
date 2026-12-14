@@ -170,7 +170,7 @@ table.abl th.rc,table.abl td.rc{border:0;background:transparent;padding:0}
 table.rmt td,table.rmt th{text-align:center}
 .hallbox{position:absolute;right:10px;bottom:10px;flex-wrap:wrap;max-width:330px;background:#fff;border:2px solid #1f2a6b;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;gap:10px;align-items:flex-end}
 .hallbox b{color:#1f2a6b;align-self:center}.hallbox label{display:flex;flex-direction:column;gap:2px}.hallbox small{color:#778}
-.hallbox input{width:64px;font-size:16px;padding:4px;border:1px solid #bbc;border-radius:5px}
+.hallbox input{width:80px;font-size:16px;padding:4px;border:1px solid #bbc;border-radius:5px}
 .ed-side{width:320px;overflow:auto;padding:10px;border-left:1px solid var(--line);background:#fff;font-size:14px}
 .ed-side label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
 .ed-side input[type=number],.ed-side input[type=text],.ed-side select{width:140px;padding:6px;border:1px solid #c5cad6;border-radius:6px;font-size:15px}
@@ -441,7 +441,7 @@ const DEFAULT_RULES = [
    note:"Allgemeine österreichische Schießordnung des Österreichischen Schützenbundes (14. Revision, gültig ab 1.1.2025). Ein eigenes österreichisches Steel-Challenge-Regelwerk gibt es im Internet nicht (Stand Dezember 2026): Österreichische Vereine schießen Steel Challenge „in Anlehnung an“ das internationale SCSA-Regelwerk. Falls euer Verband eine eigene Fassung hat, über „PDF wählen“ oder „Link ändern“ hier hinterlegen."},
   {id:"scsa_new", name:"SCSA – Neue Stages TS-001 … TS-008 (Provisional & Candidate)",
    url:"https://storage.uspsa.org/announcements/scsa/Eight_Provisional_Stages_V2.pdf", online:"https://scsa.org/announcement/1026",
-   note:"Offizielle Diagramme der 8 neuen SCSA-Stages: TS-001 Blazing, TS-002 DVC, TS-003 Hot Mess, TS-004 Inversion, TS-005 Double Trouble, TS-006 Peek-A-Boo, TS-007 Trifecta, TS-008 Zig Zag. Die provisorischen Stages gelten ab 1.1.2027; bei mehreren wird die Box 4′×4′ (1,22 m)."},
+   note:"Offizielle Diagramme der 8 neuen SCSA-Stages: TS-001 Blazing, TS-002 DVC, TS-003 Hot Mess, TS-004 Inversion, TS-005 Double Trouble, TS-006 Peek-A-Boo, TS-007 Trifecta, TS-008 Zig Zag. Die provisorischen Stages gelten ab 1.1.2027; bei mehreren wird die Box 4′×4′ (1219 mm)."},
   {id:"de_sc", name:"Deutschland – BDS Steel Challenge (Sporthandbuch Teil SC)",
    url:"https://www.bva.bund.de/SharedDocs/Downloads/DE/Buerger/Ausweis-Dokumente-Recht/Waffenrecht/Schiesssport/bds_Steel_Challenge.pdf?__blob=publicationFile", online:"https://www.bdsnet.de/steel",
    note:"„German Steel Challenge“ des Bundes Deutscher Sportschützen – die vom Bundesverwaltungsamt genehmigte Fassung."},
@@ -1954,11 +1954,11 @@ function sbCurBind(p){
 /* ================= Stages ================= */
 const PT = {
   box:  {name:"Schützenbox"},
-  r8:   {name:"Rund 8″ (20 cm)",  w:0.203, round:true, top:1.52},
-  r10:  {name:"Rund 10″ (25 cm)", w:0.254, round:true, top:1.52},
-  r12:  {name:"Rund 12″ (30 cm)", w:0.305, round:true, top:1.52},
-  rect: {name:"Rechteck 18×24″ (46×61 cm)", w:0.457, h:0.61, top:1.68},
-  tri:  {name:"Dreieck", w:0.30, tri:true, top:1.52}
+  r8:   {name:"Rund 8″ (203 mm)",  w:0.203, round:true, top:1.524},
+  r10:  {name:"Rund 10″ (254 mm)", w:0.254, round:true, top:1.524},
+  r12:  {name:"Rund 12″ (305 mm)", w:0.305, round:true, top:1.524},
+  rect: {name:"Rechteck 18×24″ (457×610 mm)", w:0.457, h:0.61, top:1.676},
+  tri:  {name:"Dreieck", w:0.30, tri:true, top:1.524}
 };
 /* Vereins-Stages SSV Kellerberg: Fotos 1600×1200, Ziele aus den Fotos markiert (Fußpunkt = Ständer am Boden) */
 function T(type, cx, cy, s, fx, fy, col, stop){
@@ -1989,7 +1989,7 @@ const CLUB_DEF = {
 function clubStage(n){
   const a = ASSETS.club.find(c=>c.n===n), d = CLUB_DEF[n];
   const items = d.items(); items.forEach(i => { if(!i.stop && !i.col) i.col = d.col; });
-  return {id:"club:"+n, n, name:a.name, kind:"photo", bg:a.img, iw:1600, ih:1200, items, calib:{size:0.91, pts:[]}, notes: d.note||"", club:true};
+  return {id:"club:"+n, n, name:a.name, kind:"photo", bg:a.img, iw:1600, ih:1200, items, calib:{size:0.914, pts:[]}, notes: d.note||"", club:true};
 }
 /* Draufsicht aus einem Vereinsfoto schätzen: Kamera ≈1,5 m hoch, Brennweite ≈1200 px (auf 1600 px Bildbreite),
    Horizont/Kugelfang-Fußlinie je Foto. Ohne Box im Bild wird die Box 20 m vor dem Kugelfang angenommen. */
@@ -2005,20 +2005,21 @@ function clubEstimate(n){
     items.push({id:uid(), type:p.type, x:Math.round(lat*10)/10, y:Math.round(y*10)/10, stop:p.stop, reserve:p.reserve||undefined});
   });
   return {id:"clublayout:"+n, name: st.name + " – Layout", kind:"room", W: Math.max(8, Math.ceil(mx*2+2)), D, items, est:true, anchor: c.fromBox ? null : "back",
-    notes: "≈ aus dem Foto geschätzt – bitte nachmessen. " + (c.fromBox ? "Foto von der Box aus aufgenommen." : "Box-Position angenommen: Halle 20 m (Box → Kugelfang). Hallenlänge unten rechts eintragen – die Ziele bleiben dabei im gleichen Abstand zum Kugelfang.")};
+    notes: "≈ aus dem Foto geschätzt – bitte nachmessen. " + (c.fromBox ? "Foto von der Box aus aufgenommen." : "Box-Position angenommen: 20000 mm von der Startlinie bis zum Kugelfang. Hallenlänge unten rechts eintragen – die Ziele bleiben dabei im gleichen Abstand zum Kugelfang.")};
 }
 async function clubLayout(n){
   const saved = STAGES.find(s => s.id === "clublayout:"+n);
   openEditor(saved ? JSON.parse(JSON.stringify(saved)) : clubEstimate(n), !saved);
 }
-const BOX_SIZES = [{v:0.91, t:"0,91 m (3′ – SCSA)"}, {v:1.0, t:"1,00 m (Europa/BDS 0,9–1 m)"}, {v:1.22, t:"1,22 m (4′ – Outer Limits)"}];
+const BOX_SIZES = [{v:0.914, t:"914 mm (3′ – SCSA)"}, {v:1.0, t:"1000 mm (Europa/BDS)"}, {v:1.219, t:"1219 mm (4′)"}];
 let STAGES = [];
 const P = (t,x,y,stop,extra) => Object.assign({id:uid(), type:t, x, y, stop:!!stop}, extra||{});
-const B = (x,y,s) => ({id:uid(), type:"box", x, y, s:s||0.91});
+const B = (x,y,s) => ({id:uid(), type:"box", x, y, s:s||0.914});
 /* Die 8 offiziellen SCSA-Stages – Maße aus den offiziellen Diagrammen (SCSA Rules, Anhang B, Ausgabe September 2026).
    Koordinaten in Metern: x = seitlich zur Mittellinie (+ rechts), y = Entfernung ab Vorderkante der Box. */
-const FT = 0.3048, ft = (f,i) => Math.round((f + (i||0)/12) * FT * 100) / 100;
-const BX = (x,s) => ({id:uid(), type:"box", x, y:-(s||0.91)/2, s:s||0.91});
+const FT = 0.3048, ft = (f,i) => Math.round((f + (i||0)/12) * FT * 1000) / 1000;
+const MM = v => String(Math.round(v*1000));
+const BX = (x,s) => ({id:uid(), type:"box", x, y:-(s||0.914)/2, s:s||0.914});
 function stdStages(){ return [
   {code:"SC-101", name:"5 To Go", facts:"1 Box 3′×3′ · 4 Rund 10″ + Stop 12″ · beste 4 von 5",
    items:[BX(0), P("r10",-ft(10,3),ft(30)), P("r10",-ft(3,5),ft(36)), P("r10",ft(3,5),ft(45)), P("r10",ft(10,3),ft(54)), P("r12",ft(17,1),ft(21),true)]},
@@ -2027,11 +2028,11 @@ function stdStages(){ return [
   {code:"SC-103", name:"Smoke & Hope", facts:"1 Box 3′×3′ · 4 Rechteck 18×24″ + Stop 12″ · beste 4 von 5",
    items:[BX(0), P("rect",-ft(14),ft(21)), P("rect",-ft(9),ft(27)), P("rect",ft(9),ft(27)), P("rect",ft(14),ft(21)), P("r12",0,ft(42),true)]},
   {code:"SC-104", name:"Outer Limits", facts:"3 Boxen 4′×4′, je 6′ Abstand · 2 Rund 12″, 2 Rechteck 18×24″, Stop 12″ · beste 3 von 4",
-   items:[BX(-ft(10),1.22), BX(0,1.22), BX(ft(10),1.22), P("r12",-ft(12),ft(60)), P("rect",-ft(6),ft(105)), P("rect",ft(6),ft(105)), P("r12",ft(12),ft(60)), P("r12",0,ft(54),true)]},
+   items:[BX(-ft(10),1.219), BX(0,1.219), BX(ft(10),1.219), P("r12",-ft(12),ft(60)), P("rect",-ft(6),ft(105)), P("rect",ft(6),ft(105)), P("r12",ft(12),ft(60)), P("r12",0,ft(54),true)]},
   {code:"SC-105", name:"Accelerator", facts:"1 Box 3′×3′ · Rund 10″, Rund 12″, 2 Rechteck 18×24″, Stop 12″ · beste 4 von 5",
    items:[BX(0), P("r10",-ft(12),ft(30)), P("rect",-ft(4),ft(30)), P("r12",ft(6),ft(60)), P("rect",ft(20),ft(60)), P("r12",0,ft(45),true)]},
   {code:"SC-106", name:"Pendulum", facts:"1 Box 3′×3′ · 2 Rund 10″ (5′), 2 Rund 12″ (6′ hoch), Stop 12″ · beste 4 von 5",
-   items:[BX(0), P("r12",-ft(12),ft(54),false,{top:1.83}), P("r10",-ft(6),ft(54)), P("r10",ft(6),ft(54)), P("r12",ft(12),ft(54),false,{top:1.83}), P("r12",0,ft(30),true)]},
+   items:[BX(0), P("r12",-ft(12),ft(54),false,{top:1.829}), P("r10",-ft(6),ft(54)), P("r10",ft(6),ft(54)), P("r12",ft(12),ft(54),false,{top:1.829}), P("r12",0,ft(30),true)]},
   {code:"SC-107", name:"Speed Option", facts:"1 Box 3′×3′ · 4 Rund 12″ + Stop-Rechteck 18×24″ · beste 4 von 5",
    items:[BX(0), P("r12",-ft(12),ft(30)), P("r12",-ft(6),ft(60)), P("r12",ft(6.5),ft(24)), P("r12",ft(21),ft(45)), P("rect",-ft(21.5),ft(105),true)]},
   {code:"SC-108", name:"Roundabout", facts:"1 Box 3′×3′ · 4 Rund 12″ + Stop 12″ · beste 4 von 5 · rechtes vorderes Ziel im Diagramm ohne Seitenmaß (≈7′)",
@@ -2045,10 +2046,10 @@ function plateLabels(st){
   const L = {}; ps.forEach((p,i)=>L[p.id]=String(i+1)); plates(st).filter(p=>p.stop).forEach(p=>L[p.id]="S"); plates(st).filter(p=>p.reserve).forEach(p=>L[p.id]="R"); return L;
 }
 function nearestBox(st, p){
-  const bs = st.items.filter(i=>i.type==="box"); if(!bs.length) return {x:0,y:0,s:0.91};
+  const bs = st.items.filter(i=>i.type==="box"); if(!bs.length) return {x:0,y:0,s:0.914};
   return bs.reduce((a,b)=> Math.hypot(p.x-a.x,p.y-a.y) <= Math.hypot(p.x-b.x,p.y-b.y) ? a : b);
 }
-function boxFront(b){ return {x:b.x, y:b.y + (b.s||0.91)/2}; }
+function boxFront(b){ return {x:b.x, y:b.y + (b.s||0.914)/2}; }
 function measureRoom(st, p){ const b = boxFront(nearestBox(st,p)), dx=p.x-b.x, dy=p.y-b.y; return {d:Math.hypot(dx,dy), lat:dx, fwd:dy, ang:Math.atan2(dx,dy)*180/Math.PI}; }
 
 function hallDims(st){
@@ -2061,7 +2062,7 @@ function roomSVG(st, sel, opts){
   const {W, D, back, end} = hallDims(st), fs = Math.max(0.35, Math.max(W, end+back)/50);
   const ml = fs*7.5, mr = fs*1.2;
   const vb = [-W/2-ml, -end-fs*2.2, W+ml+mr, end+back+fs*(opts.noInfo ? 9 : 7.8)];
-  const f1 = v => de1(v);
+  const f1 = v => MM(v);
   const T = (x,y,t,c,sz,anc,rot) => `<text x="${x}" y="${y}" font-size="${fs*(sz||0.75)}" fill="${c}" font-weight="700" text-anchor="${anc||"middle"}"${rot?` transform="rotate(${rot} ${x} ${y})"`:""} paint-order="stroke" stroke="#fff" stroke-width="${fs*0.22}">${t}</text>`;
   const L = (x1,y1,x2,y2,c,w,da) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${fs*(w||0.06)}"${da?` stroke-dasharray="${da}"`:""}/>`;
   const AR = (x1,y1,x2,y2,c) => { const a = Math.atan2(y2-y1,x2-x1), k = fs*0.45; let o = L(x1,y1,x2,y2,c,0.07);
@@ -2073,7 +2074,7 @@ function roomSVG(st, sel, opts){
     <rect x="${-W/2}" y="${-end}" width="${W}" height="${end-D}" fill="url(#hatch)" opacity=".55"/>`; }
   g += L(-W/2,-D,W/2,-D,"#333",0.22) + T(0,-D-fs*0.3,"Kugelfang","#555",0.7);
   // Querlinien alle 5 m
-  for(let y=5; y<D; y+=5) g += L(-W/2,-y,W/2,-y, y===10 ? "#1f4fd0" : "#c3c8d4", y===10 ? 0.2 : 0.04) + `<text x="${W/2-fs*0.2}" y="${-y-fs*0.15}" font-size="${fs*0.6}" fill="#8890a0" text-anchor="end">${y} m</text>`;
+  for(let y=5; y<D; y+=5) g += L(-W/2,-y,W/2,-y, y===10 ? "#1f4fd0" : "#c3c8d4", y===10 ? 0.2 : 0.04) + `<text x="${W/2-fs*0.2}" y="${-y-fs*0.15}" font-size="${fs*0.6}" fill="#8890a0" text-anchor="end">${y*1000}</text>`;
   // Mittellinie, Startlinie
   g += L(0,-end,0,back,"#2f6fd6",0.06,`${fs*0.6} ${fs*0.3}`);
   g += L(-W/2,0,W/2,0,"#1f4fd0",0.26) + T(-W/2+fs*0.2,fs*0.95,"Startlinie","#1f4fd0",0.7,"start");
@@ -2081,9 +2082,9 @@ function roomSVG(st, sel, opts){
   const xd = -W/2 - fs*2.2, xd2 = -W/2 - fs*5;
   g += L(-W/2,back,xd2-fs*0.4,back,"#999",0.04) + L(-W/2,0,xd-fs*0.4,0,"#999",0.04) + L(-W/2,-D,xd2-fs*0.4,-D,"#999",0.04) + L(-W/2,-end,xd2-fs*0.4,-end,"#999",0.04);
   if(back>0) g += AR(xd,back,xd,0,"#444") + T(xd-fs*0.35,back/2+fs*0.25,f1(back),"#444",0.7,"end");
-  g += AR(xd,0,xd,-D,"#d0021b") + T(xd-fs*0.3,-D/2,`${f1(D)} m bis Kugelfang`,"#d0021b",0.7,"middle",-90);
+  g += AR(xd,0,xd,-D,"#d0021b") + T(xd-fs*0.3,-D/2,`${f1(D)} mm bis Kugelfang`,"#d0021b",0.7,"middle",-90);
   if(end > D) g += AR(xd,-D,xd,-end,"#7a5a3a") + T(xd-fs*0.35,-(D+end)/2+fs*0.25,f1(end-D),"#7a5a3a",0.65,"end");
-  g += AR(xd2,back,xd2,-end,"#444") + T(xd2-fs*0.3,-(end-back)/2,`Halle ${f1(end+back)} m`,"#444",0.7,"middle",-90);
+  g += AR(xd2,back,xd2,-end,"#444") + T(xd2-fs*0.3,-(end-back)/2,`Halle ${f1(end+back)} mm`,"#444",0.7,"middle",-90);
   const P = plates(st), Lb = plateLabels(st), dims = !opts.noDims;
   if(dims){
     // ab Startlinie (rot), zur Seitenwand (grün), zwischen Zielen (blau)
@@ -2099,7 +2100,7 @@ function roomSVG(st, sel, opts){
   st.items.forEach(it => {
     const on = it.id===sel;
     if(it.type==="box"){
-      const s = it.s||0.91;
+      const s = it.s||0.914;
       g += `<g data-id="${it.id}"><rect x="${it.x-s/2}" y="${-it.y-s/2}" width="${s}" height="${s}" fill="rgba(31,42,107,.15)" stroke="#1f2a6b" stroke-width="${fs*0.1}"/>
         <rect x="${it.x-1}" y="${-it.y-1}" width="2" height="2" fill="transparent"/>
         <text x="${it.x}" y="${-it.y+s/2+fs*1.0}" font-size="${fs*0.65}" text-anchor="middle" fill="#1f2a6b">Box</text></g>`;
@@ -2115,10 +2116,10 @@ function roomSVG(st, sel, opts){
   if(!opts.noInfo){
     const bw = fs*11.5, bh = fs*3.7, bx = W/2 - bw, by = back + fs*1.4;
     g += `<g class="hallinfo"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="${fs*0.2}" fill="#fff" stroke="#1f2a6b" stroke-width="${fs*0.08}"/>
-      <text x="${bx+fs*0.3}" y="${by+fs*0.95}" font-size="${fs*0.7}" fill="#1f2a6b" font-weight="700">Halle ${f1(W)} m breit</text>
-      <text x="${bx+fs*0.3}" y="${by+fs*1.85}" font-size="${fs*0.62}" fill="#222">Anfang → Startlinie ${f1(back)} m</text>
-      <text x="${bx+fs*0.3}" y="${by+fs*2.65}" font-size="${fs*0.62}" fill="#222">Startlinie → Kugelfang ${f1(D)} m</text>
-      <text x="${bx+fs*0.3}" y="${by+fs*3.45}" font-size="${fs*0.62}" fill="#222">Startlinie → Ende Kugelfang ${f1(end)} m</text></g>`;
+      <text x="${bx+fs*0.3}" y="${by+fs*0.95}" font-size="${fs*0.7}" fill="#1f2a6b" font-weight="700">Halle ${f1(W)} mm breit</text>
+      <text x="${bx+fs*0.3}" y="${by+fs*1.85}" font-size="${fs*0.62}" fill="#222">Anfang → Startlinie ${f1(back)} mm</text>
+      <text x="${bx+fs*0.3}" y="${by+fs*2.65}" font-size="${fs*0.62}" fill="#222">Startlinie → Kugelfang ${f1(D)} mm</text>
+      <text x="${bx+fs*0.3}" y="${by+fs*3.45}" font-size="${fs*0.62}" fill="#222">Startlinie → Ende Kugelfang ${f1(end)} mm</text></g>`;
   }
   return {vb: vb.join(" "), inner: g};
 }
@@ -2142,7 +2143,7 @@ function solveH(src, dst){
 function applyH(h,u,v,sign){ const den = h[6]*u + h[7]*v + 1; if(Math.abs(den)<1e-12 || (sign && Math.sign(den)!==sign)) return null; return [(h[0]*u+h[1]*v+h[2])/den, (h[3]*u+h[4]*v+h[5])/den]; }
 function calibH(st){
   const c = st.calib; if(!c || !c.pts || c.pts.length<4) return null;
-  const s = c.size || 0.91;
+  const s = c.size || 0.914;
   return solveH(c.pts, [[-s/2,0],[s/2,0],[s/2,-s],[-s/2,-s]]);
 }
 function measurePhoto(st, it){
@@ -2172,7 +2173,7 @@ function photoSVG(st, sel){
     g += `<circle cx="${it.x}" cy="${it.y}" r="${fs*0.3}" fill="#ffd400" stroke="#222" stroke-width="${fs*0.08}"/>
       <text x="${it.x}" y="${it.y-hp-s*(PT[it.type].round?0.5:PT[it.type].tri?0.6:0.67)+fs*0.3}" font-size="${fs*0.9}" text-anchor="middle" fill="${it.stop?"#fff":"#222"}" font-weight="700" paint-order="stroke" stroke="${it.stop?"#d0242c":"#fff"}" stroke-width="${fs*0.12}">${L[it.id]}</text>`;
     if(it.reserve) g += `<text x="${it.x}" y="${it.y-hp-s*1.6}" font-size="${fs*0.75}" text-anchor="middle" fill="#d0021b" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="${fs*0.2}">Reserve</text>`;
-    if(m) g += `<text x="${it.x}" y="${it.y+fs*1.3}" font-size="${fs}" text-anchor="middle" fill="#111" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="${fs*0.3}">≈ ${de1(m.d)} m</text>`;
+    if(m) g += `<text x="${it.x}" y="${it.y+fs*1.3}" font-size="${fs}" text-anchor="middle" fill="#111" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="${fs*0.3}">≈ ${MM(m.d)} mm</text>`;
     g += `<rect x="${it.x-s}" y="${it.y-hp-s*1.4}" width="${s*2}" height="${hp+s*1.4+fs*0.6}" fill="transparent"/></g>`;
     if(it.id===sel) g += `<rect x="${it.x-s*0.8}" y="${it.y-hp-s*1.5}" width="${s*1.6}" height="${hp+s*1.5+fs*0.5}" fill="none" stroke="#c8242b" stroke-width="${fs*0.12}" stroke-dasharray="${fs*0.4} ${fs*0.25}"/>`;
   });
@@ -2190,17 +2191,17 @@ function stageRows(st){
 function roomTable(st){
   const {W} = hallDims(st), P = plates(st), Lb = plateLabels(st), S = P.slice().sort((a,b)=>a.x-b.x);
   if(!P.length) return "";
-  return `<table class="rmt"><tr><th>Ziel</th><th>Typ</th><th>ab Startlinie</th><th>von links</th><th>von rechts</th><th>Luftlinie</th><th>zum nächsten Ziel</th><th>Höhe</th></tr>
+  return `<table class="rmt"><tr><th>Ziel</th><th>Typ</th><th>ab Startlinie (mm)</th><th>von links (mm)</th><th>von rechts (mm)</th><th>Luftlinie (mm)</th><th>zum nächsten Ziel (mm)</th><th>Höhe (mm)</th></tr>
     ${S.map((p,i)=>{ const n = S[i+1], d = Math.hypot(p.x - nearestBox(st,p).x, p.y);
-      return `<tr><td><b style="${p.stop||p.reserve?"color:#d0242c":""}">${Lb[p.id]}</b></td><td>${esc(PT[p.type].name)}${p.stop?" – Stop":""}${p.reserve?" – Reserve-Stop":""}</td><td style="color:#d0021b">${de1(p.y)}</td><td style="color:#1e9e3e">${de1(p.x+W/2)}</td><td style="color:#1e9e3e">${de1(W/2-p.x)}</td><td>${de1(d)}</td>
-        <td style="color:#1f6fd0">${n ? `→ ${Lb[n.id]}: ${de1(Math.hypot(p.x-n.x,p.y-n.y))}` : "–"}</td><td>${de1(topOf(p))}</td></tr>`; }).join("")}</table>`;
+      return `<tr><td><b style="${p.stop||p.reserve?"color:#d0242c":""}">${Lb[p.id]}</b></td><td>${esc(PT[p.type].name)}${p.stop?" – Stop":""}${p.reserve?" – Reserve-Stop":""}</td><td style="color:#d0021b">${MM(p.y)}</td><td style="color:#1e9e3e">${MM(p.x+W/2)}</td><td style="color:#1e9e3e">${MM(W/2-p.x)}</td><td>${MM(d)}</td>
+        <td style="color:#1f6fd0">${n ? `→ ${Lb[n.id]}: ${MM(Math.hypot(p.x-n.x,p.y-n.y))}` : "–"}</td><td>${MM(topOf(p))}</td></tr>`; }).join("")}</table>`;
 }
 function stagePrintHTML(st){
   const rows = stageRows(st), photo = st.kind==="photo";
   const tbl = !photo ? roomTable(st) : rows.some(r=>r.m) ? `<table><tr><th>Ziel</th><th>Typ</th><th>Entfernung</th><th>seitlich (+ rechts)</th><th>Winkel</th>${photo?"":"<th>Oberkante</th>"}</tr>
-    ${rows.map(r=>`<tr><td>${r.nr}</td><td>${esc(r.typ)}</td><td>${r.m?de1(r.m.d)+" m ("+Math.round(r.m.d/0.9144)+" yd)":"–"}</td><td>${r.m?de1(r.m.lat)+" m":"–"}</td><td>${r.m?Math.round(r.m.ang)+"°":"–"}</td>${photo?"":`<td>${de1(r.top)} m</td>`}</tr>`).join("")}</table>` : "";
+    ${rows.map(r=>`<tr><td>${r.nr}</td><td>${esc(r.typ)}</td><td>${r.m?MM(r.m.d)+" mm ("+Math.round(r.m.d/0.9144)+" yd)":"–"}</td><td>${r.m?MM(r.m.lat)+" mm":"–"}</td><td>${r.m?Math.round(r.m.ang)+"°":"–"}</td>${photo?"":`<td>${MM(r.top)} mm</td>`}</tr>`).join("")}</table>` : "";
   return `<div class="sheet stp"><h1>${esc(st.name||"Stage")}</h1>
-    <div class="sub">${photo ? (calibH(st) ? "Foto mit Bemaßung – Entfernungen ab Vorderkante der Box, aus dem Foto berechnet (≈)" : "Foto-Aufstellung") : `Draufsicht · alle Maße in Metern · <span style="color:#d0021b">rot = ab Startlinie</span> · <span style="color:#1e9e3e">grün = zur Seitenwand</span> · <span style="color:#1f6fd0">blau = zwischen den Zielen</span> · H = Höhe Oberkante${st.est?" · ≈ aus Foto geschätzt":""}`}</div>
+    <div class="sub">${photo ? (calibH(st) ? "Foto mit Bemaßung – Entfernungen ab Vorderkante der Box, aus dem Foto berechnet (≈)" : "Foto-Aufstellung") : `Draufsicht · alle Maße in Millimetern · <span style="color:#d0021b">rot = ab Startlinie</span> · <span style="color:#1e9e3e">grün = zur Seitenwand</span> · <span style="color:#1f6fd0">blau = zwischen den Zielen</span> · H = Höhe Oberkante${st.est?" · ≈ aus Foto geschätzt":""}`}</div>
     ${stageSVGString(st)}${tbl}
     ${st.schematic ? `<div class="nt">${esc(st.code)} · ${esc(st.facts||"")}<br>Maße nach offiziellem SCSA-Diagramm (${String(st.code).startsWith("TS") ? "Jan 2026 Rev. 3" : "Ausgabe September 2026"}).</div>` : ""}
     ${st.notes ? `<div class="nt">${esc(st.notes)}</div>` : ""}</div>`;
@@ -2216,7 +2217,7 @@ function renderStages(p){
     <h3>Meine Stages</h3>`;
   const MY = STAGES.filter(st => !String(st.id).startsWith("clublayout:"));
   h += MY.length ? `<div class="st-grid">${MY.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","de",{numeric:true})).map(st => `<div class="st-card">${stageSVGString(st)}<div class="b"><b>${esc(st.name)}</b>
-      <small>${st.kind==="photo" ? (calibH(st)?"Foto, bemaßt":"Foto") : `Draufsicht ${de1(st.W)} × ${de1(st.D)} m`} · ${plates(st).length} Ziele</small>
+      <small>${st.kind==="photo" ? (calibH(st)?"Foto, bemaßt":"Foto") : `Draufsicht ${MM(st.W)} × ${MM(st.D)} mm`} · ${plates(st).length} Ziele</small>
       <div class="row"><button class="btn sm dark" data-open="${st.id}">Öffnen</button><button class="btn sm" data-copy="${st.id}">Kopie</button><button class="btn sm" data-del="${st.id}">Löschen</button></div></div></div>`).join("")}</div>`
     : `<p class="muted">Noch keine eigenen Stages. Lege eine neue an oder öffne eine Standard-Stage als Vorlage.</p>`;
   h += `<h3>Vereins-Stages (SSV Kellerberg)</h3>
@@ -2231,7 +2232,7 @@ function renderStages(p){
       <div class="row"><button class="btn sm dark" data-std="${i}">Als Vorlage öffnen</button><button class="btn sm" data-off="${i}">Offizielles Diagramm</button></div></div></div>`).join("")}</div>`;
   const haveNew = !!ruleFile("scsa_new");
   h += `<h3>Neue SCSA-Stages TS-001 … TS-008 (ab 2027)</h3>
-    <div class="info">Die SCSA hat 8 neue Stages vorgestellt – zwei davon provisorisch (gültig ab 1.1.2027), die übrigen Kandidaten. Bei mehreren ist die Box 4′×4′ (1,22 m).
+    <div class="info">Die SCSA hat 8 neue Stages vorgestellt – zwei davon provisorisch (gültig ab 1.1.2027), die übrigen Kandidaten. Bei mehreren ist die Box 4′×4′ (1219 mm).
     Maße aus den offiziellen Diagrammen (Jan 2026 Rev. 3), Entfernungen ab Startlinie. „Offizielles Diagramm“ zeigt die Originalseite${haveNew?"":" (dafür im Reiter „Regeln“ „SCSA – Neue Stages“ einmal laden)"}.</div>
     <div class="st-grid">${NEW_TS.map((t,i)=>{ const st = tsStage(t); return `<div class="st-card">${stageSVGString(st)}<div class="b"><b>${esc(t.code)} · ${esc(t.name)}</b> <span class="pill">${esc(t.st)}</span><small>${esc(t.facts)}</small>
       <div class="row"><button class="btn sm dark" data-tsv="${i}">Als Vorlage öffnen</button><button class="btn sm" data-ts="${i}">Offizielles Diagramm</button></div></div></div>`; }).join("")}</div>`;
@@ -2273,7 +2274,7 @@ function renderStages(p){
 }
 const DIAG_PAGE = {};
 /* Neue SCSA-Stages (Jan 2026 Rev. 3) – Maße aus den offiziellen Diagrammen; x seitlich (+ rechts), y ab Startlinie */
-const B4 = 1.22, R56 = {top:1.68}, P5 = {top:1.52};
+const B4 = 1.219, R56 = {top:1.676}, P5 = {top:1.524};
 const NEW_TS = [
   {code:"TS-001", name:"Blazing", st:"Kandidat", facts:"1 Box 4′×4′ · 2 Rechteck 18×24″ + 3 Rund 12″ · Stop = Rechteck · beste 4 von 5",
    items:()=>[BX(0,B4), P("rect",-ft(6),ft(66),true,R56), P("rect",-ft(15),ft(51),false,R56), P("r12",0,ft(42),false,P5), P("r12",ft(12),ft(48),false,P5), P("r12",ft(12),ft(21),false,P5)]},
@@ -2330,7 +2331,7 @@ async function newPhotoStage(camera){
   try{
     const sm = await shrinkImage(await readDataURL(f), 2000, 0.85);
     busy(null);
-    openEditor({id:uid(), name:"Foto-Stage "+(STAGES.length+1), kind:"photo", bg:sm.url, iw:sm.w, ih:sm.h, items:[], calib:{size:0.91, pts:[]}}, true, true);
+    openEditor({id:uid(), name:"Foto-Stage "+(STAGES.length+1), kind:"photo", bg:sm.url, iw:sm.w, ih:sm.h, items:[], calib:{size:0.914, pts:[]}}, true, true);
   }catch(e){ busy(null); alert(e.message); }
 }
 
@@ -2349,17 +2350,17 @@ function openEditor(st, isNew, startCalib){
       <button class="btn sm" data-add="rect">＋ Rechteck 18×24″</button><button class="btn sm" data-add="tri">＋ Dreieck</button>
       <span class="vz2"><button class="btn sm" id="ezOut">🔍－</button><button class="btn sm" id="ezIn">🔍＋</button><button class="btn sm" id="ezFit">Ganz</button></span>
       ${photo ? `<button class="btn sm dark" id="eCal">📐 Box markieren (bemaßen)</button>
-        <select class="inp" id="eBox" style="padding:6px">${BOX_SIZES.map(b=>`<option value="${b.v}"${(st.calib.size||0.91)===b.v?" selected":""}>Box ${b.t}</option>`).join("")}</select>
+        <select class="inp" id="eBox" style="padding:6px">${BOX_SIZES.map(b=>`<option value="${b.v}"${Math.abs((st.calib.size||0.914)-b.v)<0.01?" selected":""}>Box ${b.t}</option>`).join("")}</select>
         <button class="btn sm" id="eTop">→ Als Draufsicht übernehmen</button>`
       : ""}
     </div>
     <div class="hint" id="eHint" style="display:none"></div>
     <div class="ed-main"><div class="ed-canvas"><svg id="eSvg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
       ${photo ? "" : `<div class="hallbox"><b>Halle</b>
-        <label>Breite<span><input type="number" step="0.1" min="2" id="eW" value="${hallDims(st).W}"> m</span></label>
-        <label>Anfang → Startlinie<span><input type="number" step="0.1" min="0" id="eB" value="${hallDims(st).back}"> m</span></label>
-        <label>Startlinie → Kugelfang<span><input type="number" step="0.1" min="3" id="eD" value="${hallDims(st).D}"> m</span></label>
-        <label>Startlinie → Ende Kugelfang<span><input type="number" step="0.1" min="3" id="eE" value="${hallDims(st).end}"> m</span></label></div>`}</div><div class="ed-side" id="eSide"></div></div>`;
+        <label>Breite<span><input type="number" step="10" min="2000" id="eW" value="${MM(hallDims(st).W)}"> mm</span></label>
+        <label>Anfang → Startlinie<span><input type="number" step="10" min="0" id="eB" value="${MM(hallDims(st).back)}"> mm</span></label>
+        <label>Startlinie → Kugelfang<span><input type="number" step="10" min="3000" id="eD" value="${MM(hallDims(st).D)}"> mm</span></label>
+        <label>Startlinie → Ende Kugelfang<span><input type="number" step="10" min="3000" id="eE" value="${MM(hallDims(st).end)}"> mm</span></label></div>`}</div><div class="ed-side" id="eSide"></div></div>`;
   el.classList.add("show");
   $("#eName").oninput = e => { st.name = e.target.value; ED.dirty = true; };
   $("#eClose").onclick = () => { if(ED.dirty && !confirm("Änderungen verwerfen?")) return; el.classList.remove("show"); el.innerHTML=""; ED=null; };
@@ -2371,14 +2372,14 @@ function openEditor(st, isNew, startCalib){
     $("#eBox").onchange = e => { st.calib.size = +e.target.value; ED.dirty = true; redraw(); side(); };
     $("#eTop").onclick = photoToRoom;
   } else {
-    const num = (id, d) => { const v = parseFloat(String($(id).value).replace(",",".")); return isNaN(v) ? d : v; };
+    const num = (id, d) => { const v = parseFloat(String($(id).value).replace(",",".")); return isNaN(v) ? d : Math.round(v)/1000; };
     const upd = () => {
       const h = hallDims(st), D = Math.max(3, num("#eD", h.D)), W = Math.max(2, num("#eW", h.W)), B = Math.max(0, num("#eB", h.back));
       let E = Math.max(D, num("#eE", h.end));
       if(D!==h.D){ if(st.anchor==="back"){ const dd = D - h.D; plates(st).forEach(p => p.y = Math.round((p.y+dd)*10)/10); }
         if(num("#eE", h.end)===h.end) E = Math.max(D, h.end + (D - h.D)); }
       st.D = D; st.W = W; st.back = B; st.bermEnd = E; ED.dirty = true;
-      $("#eE").value = E; redraw(); side();
+      $("#eE").value = MM(E); redraw(); side();
     };
     ["#eD","#eW","#eB","#eE"].forEach(id => $(id).onchange = upd);
   }
@@ -2444,7 +2445,7 @@ function addItem(type){
   if(st.kind==="photo"){
     const fs = st.iw/55;
     it = {id:uid(), type, x: Math.round(st.iw/2 + (Math.random()-.5)*st.iw*0.3), y: Math.round(st.ih*0.6), s: Math.round(type==="rect"?fs*2.2:fs*(type==="r12"?2:1.7)), h: Math.round(fs*4), stop:false};
-  } else if(type==="box") it = B(0, 0, 0.91);
+  } else if(type==="box") it = B(0, 0, 0.914);
   else it = {id:uid(), type, x: Math.round((Math.random()-.5)*8*10)/10, y: Math.min(st.D-1, 10), stop:false};
   st.items.push(it); ED.sel = it.id; ED.dirty = true; redraw(); side();
 }
@@ -2454,9 +2455,9 @@ function side(){
   if(it){
     if(it.type==="box"){
       h += `<b>Schützenbox</b>
-        <label>Größe <select id="pS">${BOX_SIZES.map(b=>`<option value="${b.v}"${(it.s||0.91)===b.v?" selected":""}>${b.t}</option>`).join("")}</select></label>
-        <label>X (seitlich, m) <input type="number" step="0.1" id="pX" value="${it.x}"></label>
-        <label>Y (Tiefe, m) <input type="number" step="0.1" id="pY" value="${it.y}"></label>`;
+        <label>Größe <select id="pS">${BOX_SIZES.map(b=>`<option value="${b.v}"${Math.abs((it.s||0.914)-b.v)<0.01?" selected":""}>${b.t}</option>`).join("")}</select></label>
+        <label>X (seitlich, mm) <input type="number" step="10" id="pX" value="${MM(it.x)}"></label>
+        <label>Y (Tiefe, mm) <input type="number" step="10" id="pY" value="${MM(it.y)}"></label>`;
     } else {
       h += `<b>Ziel ${plateLabels(st)[it.id]}</b>
         <label>Typ <select id="pT">${["r8","r10","r12","rect","tri"].map(k=>`<option value="${k}"${it.type===k?" selected":""}>${PT[k].name}</option>`).join("")}</select></label>
@@ -2464,9 +2465,9 @@ function side(){
         <label>Reserve-Stop-Plate <input type="checkbox" id="pRes"${it.reserve?" checked":""} style="width:26px;height:26px"></label>
         ${photo ? `<label>Größe im Bild <input type="range" id="pSz" min="${Math.round(st.iw/200)}" max="${Math.round(st.iw/8)}" value="${it.s}"></label>
           <label>Ständerlänge <input type="range" id="pH" min="0" max="${Math.round(st.ih/2)}" value="${it.h}"></label>`
-        : `<label>X (seitlich, m) <input type="number" step="0.1" id="pX" value="${it.x}"></label>
-          <label>Y (Tiefe, m) <input type="number" step="0.1" id="pY" value="${it.y}"></label>
-          <label>Oberkante (m) <input type="number" step="0.01" id="pTop" value="${it.top || PT[it.type].top}"></label>`}`;
+        : `<label>X (seitlich, mm) <input type="number" step="10" id="pX" value="${MM(it.x)}"></label>
+          <label>Y ab Startlinie (mm) <input type="number" step="10" id="pY" value="${MM(it.y)}"></label>
+          <label>Höhe Oberkante (mm) <input type="number" step="10" id="pTop" value="${MM(it.top || PT[it.type].top)}"></label>`}`;
     }
     h += `<p><button class="btn sm" id="pDel">🗑️ Entfernen</button></p><hr>`;
   } else h += `<p class="muted">Ziel antippen zum Bearbeiten, ziehen zum Verschieben.</p>`;
@@ -2474,13 +2475,13 @@ function side(){
   const anyM = rows.some(r=>r.m);
   if(!photo && rows.length){
     const {W} = hallDims(st), Lb = plateLabels(st), S = plates(st).slice().sort((a,b)=>a.x-b.x);
-    h += `<b>Maße</b> <span class="muted">(m)</span><table><tr><th>Ziel</th><th style="color:#d0021b">Start</th><th style="color:#1e9e3e">li</th><th style="color:#1e9e3e">re</th><th style="color:#1f6fd0">nächst.</th><th>H</th></tr>
-      ${S.map((p,i)=>{ const n = S[i+1]; return `<tr><td>${Lb[p.id]}${p.stop?" 🟥":""}</td><td>${de1(p.y)}</td><td>${de1(p.x+W/2)}</td><td>${de1(W/2-p.x)}</td><td>${n?Lb[n.id]+": "+de1(Math.hypot(p.x-n.x,p.y-n.y)):"–"}</td><td>${de1(topOf(p))}</td></tr>`; }).join("")}</table>`;
+    h += `<b>Maße</b> <span class="muted">(mm)</span><table><tr><th>Ziel</th><th style="color:#d0021b">Start</th><th style="color:#1e9e3e">li</th><th style="color:#1e9e3e">re</th><th style="color:#1f6fd0">nächst.</th><th>H</th></tr>
+      ${S.map((p,i)=>{ const n = S[i+1]; return `<tr><td>${Lb[p.id]}${p.stop?" 🟥":""}</td><td>${MM(p.y)}</td><td>${MM(p.x+W/2)}</td><td>${MM(W/2-p.x)}</td><td>${n?Lb[n.id]+": "+MM(Math.hypot(p.x-n.x,p.y-n.y)):"–"}</td><td>${MM(topOf(p))}</td></tr>`; }).join("")}</table>`;
   } else if(rows.length){
     h += `<b>Maße</b> <span class="muted">(ab Vorderkante Box${photo?", aus dem Foto ≈":""})</span>
       <table><tr><th>Ziel</th><th>Entf.</th><th>seitl.</th><th>Winkel</th></tr>
-      ${rows.map(r=>`<tr><td>${r.nr} ${r.p.stop?"🟥":""}</td><td${r.m&&r.m.d<7?' style="color:#c8242b"':""}>${r.m?de1(r.m.d)+" m":"–"}</td><td>${r.m?de1(r.m.lat):"–"}</td><td>${r.m?Math.round(r.m.ang)+"°":"–"}</td></tr>`).join("")}</table>`;
-    if(rows.some(r=>r.m && r.m.d<7)) h += `<p class="muted" style="color:#c8242b">Rot = unter 7 m (BDS-Mindestdistanz auf Stahl für Kurzwaffen-Zentralfeuer).</p>`;
+      ${rows.map(r=>`<tr><td>${r.nr} ${r.p.stop?"🟥":""}</td><td${r.m&&r.m.d<7?' style="color:#c8242b"':""}>${r.m?MM(r.m.d)+" mm":"–"}</td><td>${r.m?MM(r.m.lat):"–"}</td><td>${r.m?Math.round(r.m.ang)+"°":"–"}</td></tr>`).join("")}</table>`;
+    if(rows.some(r=>r.m && r.m.d<7)) h += `<p class="muted" style="color:#c8242b">Rot = unter 7000 mm (BDS-Mindestdistanz auf Stahl für Kurzwaffen-Zentralfeuer).</p>`;
     if(photo && anyM) h += `<p class="muted">Genauigkeit hängt von Foto und Box-Markierung ab – auf größere Entfernungen einige Prozent Abweichung möglich. Ein Foto von erhöhter Position direkt hinter der Box liefert die besten Werte.</p>`;
     if(!plates(st).some(p=>p.stop)) h += `<p class="muted">Tipp: Ein Ziel als Stop-Plate markieren.</p>`;
   }
@@ -2492,9 +2493,9 @@ function side(){
   on("#pS", t => it.s = +t.value); on("#pT", t => { it.type = t.value; delete it.top; side(); });
   on("#pStop", t => { it.stop = t.checked; if(t.checked) it.reserve = false; side(); });
   on("#pRes", t => { it.reserve = t.checked; if(t.checked) it.stop = false; side(); });
-  on("#pX", t => it.x = +t.value); on("#pY", t => it.y = +t.value); on("#pTop", t => it.top = +t.value);
+  on("#pX", t => it.x = +t.value/1000); on("#pY", t => it.y = +t.value/1000); on("#pTop", t => it.top = +t.value/1000);
   on("#pSz", t => it.s = +t.value, true); on("#pH", t => it.h = +t.value, true);
-  if($("#pX")) { $("#pX").onchange = ch(t=>{ it.x = +t.value; side(); }); $("#pY").onchange = ch(t=>{ it.y = +t.value; side(); }); }
+  if($("#pX")) { $("#pX").onchange = ch(t=>{ it.x = +t.value/1000; side(); }); $("#pY").onchange = ch(t=>{ it.y = +t.value/1000; side(); }); }
   if($("#pDel")) $("#pDel").onclick = () => { st.items = st.items.filter(i=>i.id!==it.id); ED.sel=null; ED.dirty=true; redraw(); side(); };
   $("#pNotes").oninput = e => { st.notes = e.target.value; ED.dirty = true; };
 }
@@ -2507,7 +2508,7 @@ async function saveEditor(){
 function photoToRoom(){
   const st = ED.st;
   if(!calibH(st)){ alert("Zuerst mit „📐 Box markieren“ die 4 Ecken der Schützenbox antippen."); return; }
-  const items = [BX(0, st.calib.size||0.91)]; let maxD = 10, maxX = 5;
+  const items = [BX(0, st.calib.size||0.914)]; let maxD = 10, maxX = 5;
   plates(st).forEach(p => { const m = measurePhoto(st,p); if(!m) return;
     items.push({id:uid(), type:p.type, x:Math.round(m.lat*10)/10, y:Math.round(m.fwd*10)/10, stop:p.stop}); maxD = Math.max(maxD, m.fwd); maxX = Math.max(maxX, Math.abs(m.lat)); });
   if(items.length<2){ alert("Keine bemaßten Ziele vorhanden – Ziele hinzufügen und ihre gelben Fußpunkte auf den Boden setzen."); return; }
