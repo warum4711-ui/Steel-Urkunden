@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zielscheibe im Stil des SSV-Kellerberg-Logos -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#2A2F7A" android:strokeColor="#C8242B" android:strokeWidth="2"
+        android:pathData="M54,26 a28,28 0 1 1 0,56 a28,28 0 1 1 0,-56 z" />
+    <path android:fillColor="#00000000" android:strokeColor="#C8242B" android:strokeWidth="1.6"
+        android:pathData="M54,33 a21,21 0 1 1 0,42 a21,21 0 1 1 0,-42 z M54,40 a14,14 0 1 1 0,28 a14,14 0 1 1 0,-28 z M54,47 a7,7 0 1 1 0,14 a7,7 0 1 1 0,-14 z" />
+    <path android:fillColor="#00000000" android:strokeColor="#C8242B" android:strokeWidth="1.6"
+        android:pathData="M54,26 V82 M26,54 H82" />
+    <path android:fillColor="#E0262E"
+        android:pathData="M54,49.5 a4.5,4.5 0 1 1 0,9 a4.5,4.5 0 1 1 0,-9 z" />
+</vector>
