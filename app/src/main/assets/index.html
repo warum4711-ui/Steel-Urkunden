@@ -2202,7 +2202,7 @@ function stagePrintHTML(st){
   return `<div class="sheet stp"><h1>${esc(st.name||"Stage")}</h1>
     <div class="sub">${photo ? (calibH(st) ? "Foto mit Bemaßung – Entfernungen ab Vorderkante der Box, aus dem Foto berechnet (≈)" : "Foto-Aufstellung") : `Draufsicht · alle Maße in Metern · <span style="color:#d0021b">rot = ab Startlinie</span> · <span style="color:#1e9e3e">grün = zur Seitenwand</span> · <span style="color:#1f6fd0">blau = zwischen den Zielen</span> · H = Höhe Oberkante${st.est?" · ≈ aus Foto geschätzt":""}`}</div>
     ${stageSVGString(st)}${tbl}
-    ${st.schematic ? `<div class="nt">${esc(st.code)} · ${esc(st.facts||"")}<br>Maße nach offiziellem SCSA-Diagramm (Ausgabe September 2026).</div>` : ""}
+    ${st.schematic ? `<div class="nt">${esc(st.code)} · ${esc(st.facts||"")}<br>Maße nach offiziellem SCSA-Diagramm (${String(st.code).startsWith("TS") ? "Jan 2026 Rev. 3" : "Ausgabe September 2026"}).</div>` : ""}
     ${st.notes ? `<div class="nt">${esc(st.notes)}</div>` : ""}</div>`;
 }
 
@@ -2232,16 +2232,19 @@ function renderStages(p){
   const haveNew = !!ruleFile("scsa_new");
   h += `<h3>Neue SCSA-Stages TS-001 … TS-008 (ab 2027)</h3>
     <div class="info">Die SCSA hat 8 neue Stages vorgestellt – zwei davon provisorisch (gültig ab 1.1.2027), die übrigen Kandidaten. Bei mehreren ist die Box 4′×4′ (1,22 m).
-    „Diagramm“ zeigt die offizielle Seite${haveNew?"":" (dafür im Reiter „Regeln“ „SCSA – Neue Stages“ einmal laden)"}. Zum Nachbauen „＋ Neue Stage“ anlegen und die Maße aus dem Diagramm übernehmen.</div>
-    <div class="ts-grid">${NEW_TS.map((t,i)=>`<div class="ts"><b>${t.code}</b> ${esc(t.name)}<br><small>${esc(t.st)}</small><br><button class="btn sm" data-ts="${i}">Diagramm</button></div>`).join("")}</div>`;
+    Maße aus den offiziellen Diagrammen (Jan 2026 Rev. 3), Entfernungen ab Startlinie. „Offizielles Diagramm“ zeigt die Originalseite${haveNew?"":" (dafür im Reiter „Regeln“ „SCSA – Neue Stages“ einmal laden)"}.</div>
+    <div class="st-grid">${NEW_TS.map((t,i)=>{ const st = tsStage(t); return `<div class="st-card">${stageSVGString(st)}<div class="b"><b>${esc(t.code)} · ${esc(t.name)}</b> <span class="pill">${esc(t.st)}</span><small>${esc(t.facts)}</small>
+      <div class="row"><button class="btn sm dark" data-tsv="${i}">Als Vorlage öffnen</button><button class="btn sm" data-ts="${i}">Offizielles Diagramm</button></div></div></div>`; }).join("")}</div>`;
   p.innerHTML = h;
   // Großansicht mit Zoom: Vorschau antippen
   const ZST = MY.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","de",{numeric:true}))
     .concat(ASSETS.club.map(c=>clubStage(c.n)))
-    .concat(STD.map(st => Object.assign({W:20,D:Math.max(25,Math.ceil(Math.max(...st.items.map(x=>x.y))+3)), kind:"room", name: st.code+" · "+st.name}, st)));
+    .concat(STD.map(st => Object.assign({W:20,D:Math.max(25,Math.ceil(Math.max(...st.items.map(x=>x.y))+3)), kind:"room", name: st.code+" · "+st.name}, st)))
+    .concat(NEW_TS.map(tsStage));
   p.querySelectorAll(".st-card:not(.cur) > svg").forEach((sv, i) => { const st = ZST[i]; if(st) sv.onclick = () => openSvgViewer(st.name, stageSVGString(st)); });
   sbCurBind(p);
-  p.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => showOfficialDiagram(NEW_TS[+b.dataset.ts], "scsa_new"));
+  p.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => showOfficialDiagram(Object.assign({page:+b.dataset.ts+1}, NEW_TS[+b.dataset.ts]), "scsa_new"));
+  p.querySelectorAll("[data-tsv]").forEach(b => b.onclick = () => { const st = tsStage(NEW_TS[+b.dataset.tsv]); st.id = uid(); const t = NEW_TS[+b.dataset.tsv]; st.name = `${t.name} (${t.code})`; delete st.ts; openEditor(st, true); });
   $("#sNew").onclick = () => {
     const wd = prompt("Größe des Raums / Schießstands in Metern (Breite x Tiefe):", "20 x 30"); if(!wd) return;
     const m = wd.replace(/,/g,".").match(/([\d.]+)\s*[x×*]\s*([\d.]+)/); if(!m){ alert("Bitte z. B. „20 x 30“ eingeben."); return; }
@@ -2269,8 +2272,29 @@ function renderStages(p){
   p.querySelectorAll("[data-off]").forEach(b => b.onclick = () => showOfficialDiagram(STD[+b.dataset.off]));
 }
 const DIAG_PAGE = {};
-const NEW_TS = [{code:"TS-001",name:"Blazing",st:"Kandidat"},{code:"TS-002",name:"DVC",st:"provisorisch"},{code:"TS-003",name:"Hot Mess",st:"Kandidat"},{code:"TS-004",name:"Inversion",st:"Kandidat"},
-  {code:"TS-005",name:"Double Trouble",st:"Kandidat"},{code:"TS-006",name:"Peek-A-Boo",st:"provisorisch"},{code:"TS-007",name:"Trifecta",st:"Kandidat"},{code:"TS-008",name:"Zig Zag",st:"Kandidat"}];
+/* Neue SCSA-Stages (Jan 2026 Rev. 3) – Maße aus den offiziellen Diagrammen; x seitlich (+ rechts), y ab Startlinie */
+const B4 = 1.22, R56 = {top:1.68}, P5 = {top:1.52};
+const NEW_TS = [
+  {code:"TS-001", name:"Blazing", st:"Kandidat", facts:"1 Box 4′×4′ · 2 Rechteck 18×24″ + 3 Rund 12″ · Stop = Rechteck · beste 4 von 5",
+   items:()=>[BX(0,B4), P("rect",-ft(6),ft(66),true,R56), P("rect",-ft(15),ft(51),false,R56), P("r12",0,ft(42),false,P5), P("r12",ft(12),ft(48),false,P5), P("r12",ft(12),ft(21),false,P5)]},
+  {code:"TS-002", name:"DVC", st:"provisorisch", facts:"1 Box 4′×4′ · 2 Rechteck 18×24″ + 3 Rund 12″ · Stop = Rechteck · beste 4 von 5",
+   items:()=>[BX(0,B4), P("rect",0,ft(72),true,R56), P("rect",ft(18),ft(57),false,R56), P("r12",-ft(12),ft(51),false,P5), P("r12",-ft(9),ft(45),false,P5), P("r12",-ft(6),ft(39),false,P5)]},
+  {code:"TS-003", name:"Hot Mess", st:"Kandidat", facts:"1 Box 4′×4′ · 2 Rechteck 18×24″, 2 Rund 12″ + Stop Rund 12″ · beste 4 von 5",
+   items:()=>[BX(0,B4), P("rect",-ft(7),ft(65),false,R56), P("rect",ft(10),ft(65),false,R56), P("r12",0,ft(50),false,P5), P("r12",-ft(10),ft(42),true,P5), P("r12",-ft(12),ft(25),false,P5)]},
+  {code:"TS-004", name:"Inversion", st:"Kandidat", facts:"1 Box 4′×4′ · 2 Rechteck 18×24″, 2 Rund 12″ + Stop Rund 12″ · beste 4 von 5",
+   items:()=>[BX(0,B4), P("r12",-ft(15),ft(60),false,P5), P("r12",0,ft(60),true,P5), P("r12",ft(15),ft(60),false,P5), P("rect",-ft(4),ft(25),false,R56), P("rect",ft(4),ft(25),false,R56)]},
+  {code:"TS-005", name:"Double Trouble", st:"Kandidat", facts:"1 Box 3′×3′ · 4 Rund 12″ + Stop Rechteck 18×24″ · beste 4 von 5",
+   items:()=>[BX(0), P("rect",0,ft(75),true,R56), P("r12",-ft(12),ft(69),false,P5), P("r12",-ft(9),ft(72),false,P5), P("r12",ft(9),ft(72),false,P5), P("r12",ft(12),ft(69),false,P5)]},
+  {code:"TS-006", name:"Peek-A-Boo", st:"provisorisch", facts:"3 Boxen 3′×3′, 8′ Abstand · links 2, Mitte 1, rechts 2 Strings · 4 Rund 12″ + Stop Rechteck · beste 4 von 5",
+   items:()=>[BX(-ft(11)), BX(0), BX(ft(11)), P("rect",0,ft(60),true,R56), P("r12",-ft(10),ft(31),false,P5), P("r12",ft(10),ft(31),false,P5), P("r12",-ft(3),ft(25),false,P5), P("r12",ft(3),ft(25),false,P5)]},
+  {code:"TS-007", name:"Trifecta", st:"Kandidat", facts:"3 Boxen 3′×3′, 6′ Abstand · links 2, Mitte 1, rechts 2 Strings · 4 Rund 12″ + Stop Rechteck · beste 4 von 5",
+   items:()=>[BX(-ft(9)), BX(0), BX(ft(9)), P("rect",0,ft(42),true,R56), P("r12",-ft(15),ft(48),false,P5), P("r12",ft(15),ft(48),false,P5), P("r12",-ft(6),ft(34),false,P5), P("r12",ft(6),ft(34),false,P5)]},
+  {code:"TS-008", name:"Zig Zag", st:"Kandidat", facts:"1 Box 3′×3′ · 4 Rund 12″ + Stop Rechteck 18×24″ · beste 4 von 5",
+   items:()=>[BX(0), P("rect",0,ft(72),true,R56), P("r12",ft(14),ft(60),false,P5), P("r12",-ft(12),ft(50),false,P5), P("r12",ft(14),ft(40),false,P5), P("r12",-ft(12),ft(30),false,P5)]}
+];
+function tsStage(t){ const items = t.items(), mx = Math.max(...items.map(i=>Math.abs(i.x))), my = Math.max(...items.map(i=>i.y));
+  return {id:"ts:"+t.code, kind:"room", name:`${t.code} · ${t.name}`, code:t.code, facts:t.facts, schematic:true, ts:true,
+    W: Math.max(14, Math.ceil(mx*2+3)), D: Math.max(25, Math.ceil(my+2)), back:2, bermEnd: Math.max(25, Math.ceil(my+2))+1.5, items}; }
 async function showOfficialDiagram(t, rid){
   rid = rid || "scsa";
   const f = ruleFile(rid);
@@ -2293,6 +2317,7 @@ async function showOfficialDiagram(t, rid){
       }
       pg = best && best.i; if(pg) DIAG_PAGE[t.code] = pg;
     }
+    if(!pg && t.page && t.page <= doc.numPages) pg = t.page;   // Bild-PDF ohne Text: Seite = Nummer der Stage
     if(!pg){ busy(null); alert(`Im gespeicherten Regelwerk wurde keine Seite mit „${t.code}“ gefunden.`); return; }
     const c = await renderPdfPage(doc, pg, 1800);
     busy(null);
@@ -2460,7 +2485,7 @@ function side(){
     if(!plates(st).some(p=>p.stop)) h += `<p class="muted">Tipp: Ein Ziel als Stop-Plate markieren.</p>`;
   }
   h += `<label style="display:block;margin-top:10px">Notizen<br><textarea id="pNotes" rows="3" style="width:100%;font-size:14px">${esc(st.notes||"")}</textarea></label>`;
-  if(st.schematic) h += `<p class="muted">Vorlage ${esc(st.code)} – Maße nach offiziellem SCSA-Diagramm (Sept. 2026).</p>`;
+  if(st.schematic) h += `<p class="muted">Vorlage ${esc(st.code)} – Maße nach offiziellem SCSA-Diagramm (${String(st.code).startsWith("TS") ? "Jan 2026 Rev. 3" : "Sept. 2026"}).</p>`;
   $("#eSide").innerHTML = h;
   const ch = fn => e => { fn(e.target); ED.dirty = true; redraw(); };
   const on = (id, fn, live) => { const x = $(id); if(x) x[live?"oninput":"onchange"] = ch(fn); };
