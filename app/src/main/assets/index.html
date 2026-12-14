@@ -158,6 +158,15 @@ table.ablp td.gbc{font-size:9.5pt}table.abl td.gbc{font-size:13px}table.abl th.g
 .ablsheet .pzb{border:.4mm solid #333;background:#e6e6e6;text-align:center;font-weight:700;font-size:14pt;padding:3mm;margin:0 0 6mm}
 .ablsheet .pzb span{margin-left:6mm}
 .gbp{font-weight:400}
+table.abl{width:100%;table-layout:fixed;font-size:13px}
+table.abl th,table.abl td{padding:3px 2px;white-space:normal}
+table.abl td input,table.abl th input{width:100% !important;box-sizing:border-box;font-size:13px !important;padding:3px 2px !important}
+table.abl th.tm input{width:100% !important}
+table.abl td.sq{min-width:0;font-size:13px}
+table.abl td.gbc,table.abl td.nxr{font-size:11px !important;line-height:1.25}table.abl td.gbc .gbp{font-size:10px}
+table.abl th.gbh,table.abl th.rsv{font-size:11px}
+table.abl th.rc,table.abl td.rc{border:0;background:transparent;padding:0}
+.rb{display:block;width:100%;border:1px solid #bbc;background:#fff;border-radius:4px;font-size:12px;padding:1px 0;margin:1px 0;cursor:pointer}
 .hallbox{position:absolute;right:10px;bottom:10px;background:#fff;border:2px solid #1f2a6b;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;gap:10px;align-items:flex-end}
 .hallbox b{color:#1f2a6b;align-self:center}.hallbox label{display:flex;flex-direction:column;gap:2px}.hallbox small{color:#778}
 .hallbox input{width:64px;font-size:16px;padding:4px;border:1px solid #bbc;border-radius:5px}
@@ -1639,11 +1648,11 @@ function ablDraw(){
         <label>1. Squad <input type="number" min="1" data-w="${wi}" data-k="first" value="${w.first}" style="width:60px"></label>
         <button class="btn sm" data-wfill="${wi}" title="Rotation neu füllen">↻ Rotation</button>
         <button class="btn sm" data-wdel="${wi}">✕</button></div>
-      <div class="abl-scroll"><table class="abl"><tr><th>Stage</th><th>Halle</th>${ablGbTh(w, `General Briefing<br>${ti(`data-w="${wi}" data-k="brief"`, w.brief)}`)}${times.map((t,c)=>`<th class="tm">${ti(`data-w="${wi}" data-t="${c}"`, t)}</th>`).join("")}${ablEndTh(w)}</tr>
+      <div class="abl-scroll"><table class="abl"><colgroup><col style="width:11%"><col style="width:10.5%"><col style="width:9%">${times.map(()=>`<col>`).join("")}<col><col style="width:6%"></colgroup><tr><th>Stage</th><th>Halle</th>${ablGbTh(w, `Briefing<br>${ti(`data-w="${wi}" data-k="brief"`, w.brief)}`)}${times.map((t,c)=>`<th class="tm">${ti(`data-w="${wi}" data-t="${c}"`, t)}</th>`).join("")}${ablEndTh(w)}<th class="rc"></th></tr>
       ${A.rows.map((r,ri)=>{ const rc = ablRowColor(r); return `<tr><td class="stc" style="background:${rc||"#fff"}"><input data-r="${ri}" data-k="stage" list="aStL" value="${esc(r.stage)}"></td><td class="stc" style="background:${rc||"#fff"}"><input data-r="${ri}" data-k="hall" list="aHaL" value="${esc(r.hall)}" style="width:80px"></td>${ri===0 ? ablGbTd(w, A.rows.length) : ""}
         ${cells[ri].map((v,c)=>{ const on = ABL_SEL && ABL_SEL.w===wi && ABL_SEL.r===ri && ABL_SEL.c===c;
           return `<td class="sq${on?" on":""}" data-cell="${wi},${ri},${c}" style="background:${ablColor(v)||"#fff"}">${sqTxt(v)}</td>`; }).join("")}${ri===0 ? ablEndTd(w, A.rows.length) : ""}
-        ${wi===0?`<td class="rc"><button class="btn sm" data-rup="${ri}">↑</button><button class="btn sm" data-rdel="${ri}">✕</button></td>`:""}</tr>`; }).join("")}
+        <td class="rc">${wi===0?`<button class="rb" data-rup="${ri}" title="nach oben">↑</button><button class="rb" data-rdel="${ri}" title="entfernen">✕</button>`:""}</td></tr>`; }).join("")}
       </table></div>${rs && rs.min<0 ? `<p class="muted" style="color:#c8242b">Achtung: Takt × Stages ist länger als das Zeitfenster.</p>` : ""}</div>`;
     if(ABL_SEL && ABL_SEL.w===wi){
       const v = cells[ABL_SEL.r][ABL_SEL.c], r = A.rows[ABL_SEL.r];
