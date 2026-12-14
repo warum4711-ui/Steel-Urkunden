@@ -1999,7 +1999,7 @@ function useAsMatchStage(tplId){
   document.body.appendChild(box);
   const selSt = box.querySelector("#uSt"), ha = box.querySelector("#uHa");
   const preset = () => { const s = SBR.stages[+selSt.value]; ha.value = hm ? "Halle "+hm[1] : (s ? s.hall : ""); };
-  if(hm){ const i = SBR.stages.findIndex(s => s.hall==="Halle "+hm[1]); if(i>=0) selSt.value = String(i); }
+  { const i = SBR.stages.findIndex(s => !s.photo); selSt.value = i>=0 ? String(i) : "0"; }   // erste noch freie Stage, keine Vorauswahl nach Halle
   preset(); selSt.onchange = preset;
   box.querySelector("#uNo").onclick = () => box.remove();
   box.querySelector("#uOk").onclick = () => {
@@ -2067,7 +2067,9 @@ async function showHome(){
     await bwSaveCurrent();
     const id = uid(); await bwLoadList();
     BW_LIST.push({id, name: name || "Neuer Bewerb", renamed: !!name, date:"", saved: new Date().toISOString(), starts:0}); await bwSaveList();
-    const data = {match:null, tn:null, abl: ABL, sbr: SBR};
+    // neuer Bewerb: keine Stage als Bewerbsstage vorausgewählt
+    const sbr = JSON.parse(JSON.stringify(SBR)); sbr.stages.forEach(st => { st.photo = ""; st.color = "bunt"; });
+    const data = {match:null, tn:null, abl: ABL, sbr};
     await DB.put("kv", {k:"bw:"+id, v:data});
     await bwRestore(data, id);
   };
