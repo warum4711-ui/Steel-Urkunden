@@ -1338,25 +1338,27 @@ const BOX_SIZES = [{v:0.91, t:"0,91 m (3′ – SCSA)"}, {v:1.0, t:"1,00 m (Euro
 let STAGES = [];
 const P = (t,x,y,stop,extra) => Object.assign({id:uid(), type:t, x, y, stop:!!stop}, extra||{});
 const B = (x,y,s) => ({id:uid(), type:"box", x, y, s:s||0.91});
-/* Die 8 offiziellen SCSA-Stages. Gesichert (Regelbuch-Text): Anzahl/Größe der Boxen, Entfernung der Stop-Plate,
-   Zielhöhen, Outer-Limits-Platten auf 20/35 yd. Die übrige Lage der Ziele ist SCHEMATISCH. */
+/* Die 8 offiziellen SCSA-Stages – Maße aus den offiziellen Diagrammen (SCSA Rules, Anhang B, Ausgabe September 2026).
+   Koordinaten in Metern: x = seitlich zur Mittellinie (+ rechts), y = Entfernung ab Vorderkante der Box. */
+const FT = 0.3048, ft = (f,i) => Math.round((f + (i||0)/12) * FT * 100) / 100;
+const BX = (x,s) => ({id:uid(), type:"box", x, y:-(s||0.91)/2, s:s||0.91});
 function stdStages(){ return [
-  {code:"SC-101", name:"5 To Go", stopDist:8.2, facts:"1 Box 0,91 × 0,91 m · Stop-Plate 27 ft ≈ 8,2 m · beste 4 von 5 Durchgängen",
-   items:[B(0,0), P("r10",-5.5,10.1), P("r10",-2.4,14.6), P("r10",1.2,19.2), P("r10",5.2,13.7), P("r12",2.6,7.8,true)]},
-  {code:"SC-102", name:"Showdown", stopDist:11.0, facts:"2 Boxen 0,91 × 0,91 m · Stop-Plate 36 ft ≈ 11 m (mittig) · beste 4 von 5",
-   items:[B(-1.4,0), B(1.4,0), P("r12",-5.0,9.1), P("rect",-3.2,18.3), P("r12",5.0,9.1), P("rect",3.2,18.3), P("rect",0,11.0,true)]},
-  {code:"SC-103", name:"Smoke & Hope", stopDist:12.8, facts:"1 Box 0,91 × 0,91 m · Stop-Plate 42 ft ≈ 12,8 m · beste 4 von 5",
-   items:[B(0,0), P("rect",-3.4,6.9), P("rect",-1.6,10.1), P("rect",1.6,10.1), P("rect",3.4,6.9), P("r12",0,12.8,true)]},
-  {code:"SC-104", name:"Outer Limits", stopDist:16.5, facts:"3 Boxen 1,22 × 1,22 m, 1,83 m Abstand · Stop-Plate 54 ft ≈ 16,5 m · Platten auf 20 und 35 yd (18,3 / 32 m) · beste 3 von 4",
-   items:[B(-3.05,0,1.22), B(0,0,1.22), B(3.05,0,1.22), P("rect",-7.0,18.3), P("rect",-4.2,32.0), P("rect",7.0,18.3), P("rect",4.2,32.0), P("rect",0,16.5,true)]},
-  {code:"SC-105", name:"Accelerator", stopDist:13.7, facts:"1 Box 0,91 × 0,91 m · Stop-Plate 45 ft ≈ 13,7 m · beste 4 von 5",
-   items:[B(0,0), P("r10",-4.6,9.1), P("r12",-2.3,13.7), P("rect",1.5,22.9), P("r10",4.6,9.1), P("r12",0.6,13.7,true)]},
-  {code:"SC-106", name:"Pendulum", stopDist:9.1, facts:"1 Box 0,91 × 0,91 m · Stop-Plate 30 ft ≈ 9,1 m · zwei Rundziele 1,83 m (6′) hoch · beste 4 von 5",
-   items:[B(0,0), P("r10",-5.0,11.0,false,{top:1.83}), P("rect",-2.5,18.3), P("rect",2.5,18.3), P("r10",5.0,11.0,false,{top:1.83}), P("r12",0,9.1,true)]},
-  {code:"SC-107", name:"Speed Option", stopDist:32.6, facts:"1 Box 0,91 × 0,91 m · Stop-Plate 107 ft ≈ 32,6 m · beste 4 von 5",
-   items:[B(0,0), P("rect",-3.7,9.1), P("r12",-1.6,13.7), P("r12",1.6,13.7), P("rect",3.7,9.1), P("rect",0,32.6,true)]},
-  {code:"SC-108", name:"Roundabout", stopDist:9.1, facts:"1 Box 0,91 × 0,91 m · Stop-Plate 30 ft ≈ 9,1 m · beste 4 von 5",
-   items:[B(0,0), P("rect",-4.6,6.9), P("r12",-2.3,13.7), P("r12",2.3,13.7), P("rect",4.6,6.9), P("r12",0,9.1,true)]}
+  {code:"SC-101", name:"5 To Go", facts:"1 Box 3′×3′ · 4 Rund 10″ + Stop 12″ · beste 4 von 5",
+   items:[BX(0), P("r10",-ft(10,3),ft(30)), P("r10",-ft(3,5),ft(36)), P("r10",ft(3,5),ft(45)), P("r10",ft(10,3),ft(54)), P("r12",ft(17,1),ft(21),true)]},
+  {code:"SC-102", name:"Showdown", facts:"2 Boxen 3′×3′, 6′ Abstand · 2 Rund 10″, 2 Rechteck 18×24″, Stop 12″ · beste 4 von 5",
+   items:[BX(-ft(4.5)), BX(ft(4.5)), P("r10",-ft(4),ft(30)), P("r10",ft(4),ft(30)), P("rect",-ft(9),ft(75)), P("rect",ft(9),ft(75)), P("r12",0,ft(36),true)]},
+  {code:"SC-103", name:"Smoke & Hope", facts:"1 Box 3′×3′ · 4 Rechteck 18×24″ + Stop 12″ · beste 4 von 5",
+   items:[BX(0), P("rect",-ft(14),ft(21)), P("rect",-ft(9),ft(27)), P("rect",ft(9),ft(27)), P("rect",ft(14),ft(21)), P("r12",0,ft(42),true)]},
+  {code:"SC-104", name:"Outer Limits", facts:"3 Boxen 4′×4′, je 6′ Abstand · 2 Rund 12″, 2 Rechteck 18×24″, Stop 12″ · beste 3 von 4",
+   items:[BX(-ft(10),1.22), BX(0,1.22), BX(ft(10),1.22), P("r12",-ft(12),ft(60)), P("rect",-ft(6),ft(105)), P("rect",ft(6),ft(105)), P("r12",ft(12),ft(60)), P("r12",0,ft(54),true)]},
+  {code:"SC-105", name:"Accelerator", facts:"1 Box 3′×3′ · Rund 10″, Rund 12″, 2 Rechteck 18×24″, Stop 12″ · beste 4 von 5",
+   items:[BX(0), P("r10",-ft(12),ft(30)), P("rect",-ft(4),ft(30)), P("r12",ft(6),ft(60)), P("rect",ft(20),ft(60)), P("r12",0,ft(45),true)]},
+  {code:"SC-106", name:"Pendulum", facts:"1 Box 3′×3′ · 2 Rund 10″ (5′), 2 Rund 12″ (6′ hoch), Stop 12″ · beste 4 von 5",
+   items:[BX(0), P("r12",-ft(12),ft(54),false,{top:1.83}), P("r10",-ft(6),ft(54)), P("r10",ft(6),ft(54)), P("r12",ft(12),ft(54),false,{top:1.83}), P("r12",0,ft(30),true)]},
+  {code:"SC-107", name:"Speed Option", facts:"1 Box 3′×3′ · 4 Rund 12″ + Stop-Rechteck 18×24″ · beste 4 von 5",
+   items:[BX(0), P("r12",-ft(12),ft(30)), P("r12",-ft(6),ft(60)), P("r12",ft(6.5),ft(24)), P("r12",ft(21),ft(45)), P("rect",-ft(21.5),ft(105),true)]},
+  {code:"SC-108", name:"Roundabout", facts:"1 Box 3′×3′ · 4 Rund 12″ + Stop 12″ · beste 4 von 5 · rechtes vorderes Ziel im Diagramm ohne Seitenmaß (≈7′)",
+   items:[BX(0), P("r12",-ft(9),ft(45)), P("r12",-ft(2),ft(21)), P("r12",ft(7),ft(21)), P("r12",ft(8),ft(45)), P("r12",ft(2),ft(30),true)]}
 ]; }
 const STD = stdStages();
 
@@ -1369,7 +1371,8 @@ function nearestBox(st, p){
   const bs = st.items.filter(i=>i.type==="box"); if(!bs.length) return {x:0,y:0,s:0.91};
   return bs.reduce((a,b)=> Math.hypot(p.x-a.x,p.y-a.y) <= Math.hypot(p.x-b.x,p.y-b.y) ? a : b);
 }
-function measureRoom(st, p){ const b = nearestBox(st,p), dx=p.x-b.x, dy=p.y-b.y; return {d:Math.hypot(dx,dy), lat:dx, fwd:dy, ang:Math.atan2(dx,dy)*180/Math.PI}; }
+function boxFront(b){ return {x:b.x, y:b.y + (b.s||0.91)/2}; }
+function measureRoom(st, p){ const b = boxFront(nearestBox(st,p)), dx=p.x-b.x, dy=p.y-b.y; return {d:Math.hypot(dx,dy), lat:dx, fwd:dy, ang:Math.atan2(dx,dy)*180/Math.PI}; }
 
 function roomSVG(st, sel, opts){
   opts = opts||{};
@@ -1382,7 +1385,7 @@ function roomSVG(st, sel, opts){
   const L = plateLabels(st);
   // Maßlinien
   plates(st).forEach(p => {
-    const b = nearestBox(st,p), m = measureRoom(st,p);
+    const b = boxFront(nearestBox(st,p)), m = measureRoom(st,p);
     const lx = b.x + (p.x-b.x)*0.55, ly = b.y + (p.y-b.y)*0.55;
     g += `<line x1="${b.x}" y1="${-b.y}" x2="${p.x}" y2="${-p.y}" stroke="#7a8296" stroke-width="${fs*0.05}" stroke-dasharray="${fs*0.4} ${fs*0.3}"/>`;
     g += `<text x="${lx+fs*0.3}" y="${-ly}" font-size="${fs}" fill="${m.d<7?"#c8242b":"#334"}" font-weight="600" paint-order="stroke" stroke="#fff" stroke-width="${fs*0.25}">${de1(m.d)} m</text>`;
@@ -1435,7 +1438,7 @@ function measurePhoto(st, it){
   const h = calibH(st); if(!h) return null;
   const c0 = st.calib.pts[0], sign = Math.sign(h[6]*c0[0] + h[7]*c0[1] + 1);
   const g = applyH(h, it.x, it.y, sign); if(!g) return null;
-  const s = st.calib.size||0.91, fwd = g[1] + s/2, lat = g[0];
+  const fwd = g[1], lat = g[0];
   if(fwd < 0) return null;
   return {d:Math.hypot(lat,fwd), lat, fwd, ang:Math.atan2(lat,fwd)*180/Math.PI};
 }
@@ -1477,9 +1480,9 @@ function stagePrintHTML(st){
   const tbl = rows.some(r=>r.m) ? `<table><tr><th>Ziel</th><th>Typ</th><th>Entfernung</th><th>seitlich (+ rechts)</th><th>Winkel</th>${photo?"":"<th>Oberkante</th>"}</tr>
     ${rows.map(r=>`<tr><td>${r.nr}</td><td>${esc(r.typ)}</td><td>${r.m?de1(r.m.d)+" m ("+Math.round(r.m.d/0.9144)+" yd)":"–"}</td><td>${r.m?de1(r.m.lat)+" m":"–"}</td><td>${r.m?Math.round(r.m.ang)+"°":"–"}</td>${photo?"":`<td>${de1(r.top)} m</td>`}</tr>`).join("")}</table>` : "";
   return `<div class="sheet stp"><h1>${esc(st.name||"Stage")}</h1>
-    <div class="sub">${photo ? (calibH(st) ? "Foto mit Bemaßung – Entfernungen ab Boxmitte, aus dem Foto berechnet (≈)" : "Foto-Aufstellung") : `Draufsicht · Raster 1 m · Maße ab Mitte der nächstgelegenen Box · Raum ${de1(st.W)} × ${de1(st.D)} m`}</div>
+    <div class="sub">${photo ? (calibH(st) ? "Foto mit Bemaßung – Entfernungen ab Vorderkante der Box, aus dem Foto berechnet (≈)" : "Foto-Aufstellung") : `Draufsicht · Raster 1 m · Maße ab Vorderkante (Mitte) der nächstgelegenen Box · Raum ${de1(st.W)} × ${de1(st.D)} m`}</div>
     ${stageSVGString(st)}${tbl}
-    ${st.schematic ? `<div class="nt">${esc(st.facts||"")}<br>Lage der Ziele schematisch – verbindlich sind die Maße im offiziellen SCSA-Diagramm (${esc(st.code)}).</div>` : ""}
+    ${st.schematic ? `<div class="nt">${esc(st.code)} · ${esc(st.facts||"")}<br>Maße nach offiziellem SCSA-Diagramm (Ausgabe September 2026).</div>` : ""}
     ${st.notes ? `<div class="nt">${esc(st.notes)}</div>` : ""}</div>`;
 }
 
@@ -1500,8 +1503,8 @@ function renderStages(p){
       <div class="row"><button class="btn sm dark" data-club="${c.n}">Als Vorlage öffnen</button><button class="btn sm" data-clubp="${c.n}">🖨️ Drucken</button></div></div></div>`; }).join("")}</div>`;
   const haveScsa = !!ruleFile("scsa");
   h += `<h3>Standard-Stages (SCSA)</h3>
-    <div class="info">Die 8 offiziellen Steel-Challenge-Stages. Aus den Regelbüchern übernommen sind Boxen, Entfernung der Stop-Plate und Zielhöhen; die übrige Lage der Ziele ist <b>schematisch</b>.
-    Verbindlich sind die offiziellen Diagramme: „Offizielles Diagramm“ zeigt die passende Seite aus dem SCSA-Regelwerk${haveScsa?"":" (dafür im Reiter „Regeln“ das SCSA-Regelwerk einmal laden)"}.</div>
+    <div class="info">Die 8 offiziellen Steel-Challenge-Stages mit den Maßen aus den offiziellen SCSA-Diagrammen (Ausgabe September 2026) – Entfernungen ab Vorderkante der Box.
+    „Offizielles Diagramm“ zeigt die Originalseite aus dem SCSA-Regelwerk${haveScsa?"":" (dafür im Reiter „Regeln“ das SCSA-Regelwerk einmal laden)"}.</div>
     <div class="st-grid">${STD.map((st,i) => `<div class="st-card">${stageSVGString(Object.assign({W:20,D:Math.max(25,Math.ceil(Math.max(...st.items.map(x=>x.y))+3))}, st))}<div class="b"><b>${esc(st.code)} · ${esc(st.name)}</b><small>${esc(st.facts)}</small>
       <div class="row"><button class="btn sm dark" data-std="${i}">Als Vorlage öffnen</button><button class="btn sm" data-off="${i}">Offizielles Diagramm</button></div></div></div>`).join("")}</div>`;
   p.innerHTML = h;
@@ -1682,7 +1685,7 @@ function side(){
   const rows = stageRows(st);
   const anyM = rows.some(r=>r.m);
   if(rows.length){
-    h += `<b>Maße</b> <span class="muted">(ab Boxmitte${photo?", aus dem Foto ≈":""})</span>
+    h += `<b>Maße</b> <span class="muted">(ab Vorderkante Box${photo?", aus dem Foto ≈":""})</span>
       <table><tr><th>Ziel</th><th>Entf.</th><th>seitl.</th><th>Winkel</th></tr>
       ${rows.map(r=>`<tr><td>${r.nr} ${r.p.stop?"🟥":""}</td><td${r.m&&r.m.d<7?' style="color:#c8242b"':""}>${r.m?de1(r.m.d)+" m":"–"}</td><td>${r.m?de1(r.m.lat):"–"}</td><td>${r.m?Math.round(r.m.ang)+"°":"–"}</td></tr>`).join("")}</table>`;
     if(rows.some(r=>r.m && r.m.d<7)) h += `<p class="muted" style="color:#c8242b">Rot = unter 7 m (BDS-Mindestdistanz auf Stahl für Kurzwaffen-Zentralfeuer).</p>`;
@@ -1690,7 +1693,7 @@ function side(){
     if(!plates(st).some(p=>p.stop)) h += `<p class="muted">Tipp: Ein Ziel als Stop-Plate markieren.</p>`;
   }
   h += `<label style="display:block;margin-top:10px">Notizen<br><textarea id="pNotes" rows="3" style="width:100%;font-size:14px">${esc(st.notes||"")}</textarea></label>`;
-  if(st.schematic) h += `<p class="muted">Vorlage ${esc(st.code)}: Lage der Ziele schematisch – mit dem offiziellen Diagramm abgleichen und anpassen.</p>`;
+  if(st.schematic) h += `<p class="muted">Vorlage ${esc(st.code)} – Maße nach offiziellem SCSA-Diagramm (Sept. 2026).</p>`;
   $("#eSide").innerHTML = h;
   const ch = fn => e => { fn(e.target); ED.dirty = true; redraw(); };
   const on = (id, fn, live) => { const x = $(id); if(x) x[live?"oninput":"onchange"] = ch(fn); };
@@ -1711,7 +1714,7 @@ async function saveEditor(){
 function photoToRoom(){
   const st = ED.st;
   if(!calibH(st)){ alert("Zuerst mit „📐 Box markieren“ die 4 Ecken der Schützenbox antippen."); return; }
-  const items = [B(0,0,st.calib.size||0.91)]; let maxD = 10, maxX = 5;
+  const items = [BX(0, st.calib.size||0.91)]; let maxD = 10, maxX = 5;
   plates(st).forEach(p => { const m = measurePhoto(st,p); if(!m) return;
     items.push({id:uid(), type:p.type, x:Math.round(m.lat*10)/10, y:Math.round(m.fwd*10)/10, stop:p.stop}); maxD = Math.max(maxD, m.fwd); maxX = Math.max(maxX, Math.abs(m.lat)); });
   if(items.length<2){ alert("Keine bemaßten Ziele vorhanden – Ziele hinzufügen und ihre gelben Fußpunkte auf den Boden setzen."); return; }
