@@ -167,7 +167,8 @@ table.abl td.gbc,table.abl td.nxr{font-size:11px !important;line-height:1.25}tab
 table.abl th.gbh,table.abl th.rsv{font-size:11px}
 table.abl th.rc,table.abl td.rc{border:0;background:transparent;padding:0}
 .rb{display:block;width:100%;border:1px solid #bbc;background:#fff;border-radius:4px;font-size:12px;padding:1px 0;margin:1px 0;cursor:pointer}
-.hallbox{position:absolute;right:10px;bottom:10px;background:#fff;border:2px solid #1f2a6b;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;gap:10px;align-items:flex-end}
+table.rmt td,table.rmt th{text-align:center}
+.hallbox{position:absolute;right:10px;bottom:10px;flex-wrap:wrap;max-width:330px;background:#fff;border:2px solid #1f2a6b;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;gap:10px;align-items:flex-end}
 .hallbox b{color:#1f2a6b;align-self:center}.hallbox label{display:flex;flex-direction:column;gap:2px}.hallbox small{color:#778}
 .hallbox input{width:64px;font-size:16px;padding:4px;border:1px solid #bbc;border-radius:5px}
 .ed-side{width:320px;overflow:auto;padding:10px;border-left:1px solid var(--line);background:#fff;font-size:14px}
@@ -1785,10 +1786,11 @@ const SB_LIB = [
   ["start","Aufrecht stehend vor der Linie bzw. Barrikade."], ["start","Aufrecht stehend vor der Linie bzw. Barrikade bzw. in der Box."],
   ["start","**Handgun Standard & Open:** gesichert bzw. Hammer entspannt und geholstert, beide Hände am Gehörschutz."],
   ["start","**PCC:** Low Ready – Mündung zielt auf die Markierung, Finger außerhalb des Abzugsbügels."],
+  ["ablauf","Alle Ziele werden von der **Startlinie bzw. Box** aus beschossen."],
   ["ablauf","Es wird aus der Box geschossen; die Seitenwände der Box begrenzen den Schwenkbereich."],
   ["ablauf","Die **vier {farbig} Ziele** in beliebiger Reihenfolge beschießen, als Abschluss die **rote Stop-Plate**."],
   ["ablauf","Alle Ziele werden aus der **roten Box** beschossen. **Alle Platten müssen fallen.**"],
-  ["ablauf","Fällt die rote Stop-Plate zu früh, darf auf eine der **roten Ersatzplatten** (links und rechts vom Rack) geschossen werden."],
+  ["ablauf","Es gibt **zwei Reserve-Stop-Plates** (links und rechts vom Rack). Wird die Stop-Plate fälschlicherweise zu früh beschossen, kann eine Reserve-Plate benutzt werden. Es gibt aber **nur zwei** – sind sie umgefallen, werden sie für den Schützen **nicht mehr aufgestellt**."],
   ["ablauf","Alle Ziele werden **durch das Fenster** beschossen."],
   ["ablauf","Alle Ziele werden **durch das Fenster** beschossen – **alle 6 (!) Ziele** von dieser Position."],
   ["ablauf","Schüsse durch die Barrikade zählen als **Miss**; wiederholtes Schießen durch die Barrikade kann als unsportliches Verhalten gewertet werden."],
@@ -1800,17 +1802,25 @@ const SB_LIB = [
   ["warn","Ausschwenken der Mündung außerhalb der Sicherheitswinkel führt zur Disqualifikation!"],
   ["info","Zusätzlich zu den allgemeinen Regeln bzw. zum General Briefing gilt für diese Stage das oben Beschriebene."]
 ];
+const SB_ALL = "Alle Ziele werden von der **Startlinie bzw. Box** aus beschossen.";
+function sbAddAll(bl){ if(bl.some(b=>b.text===SB_ALL)) return false; const i = bl.findIndex(b=>b.sec==="ablauf"), j = i>=0 ? i : bl.findIndex(b=>b.sec==="nach");
+  bl.splice(j>=0 ? j : bl.length, 0, {sec:"ablauf", text:SB_ALL}); return true; }
 function sbDefault(){
-  const std = [["start",SB_LIB[4][1]],["start",SB_LIB[5][1]]], nach = ["nach",SB_LIB[16][1]], dq = ["warn",SB_LIB[19][1]], wm = ["warn",SB_LIB[18][1]];
-  const mk = (n, hall, col, photo, blocks) => ({id:uid(), n, title:"Stage "+n, hall, color:col, photo, blocks: blocks.map(([sec,text])=>({sec,text}))});
+  const std = [["start",SB_LIB[4][1]],["start",SB_LIB[5][1]]], nach = ["nach",SB_LIB[17][1]], dq = ["warn",SB_LIB[20][1]], wm = ["warn",SB_LIB[19][1]];
+  const mk = (n, hall, col, photo, blocks) => { const bl = blocks.map(([sec,text])=>({sec,text})); sbAddAll(bl); return {id:uid(), n, title:"Stage "+n, hall, color:col, photo, blocks: bl}; };
   return {v:1, lib:[], stages:[
-    mk(1,"Halle 1","gelb","club:1",[["start","Aufrecht stehend in der Box."],...std,["ablauf",SB_LIB[6][1]],["ablauf",SB_LIB[7][1]],["ablauf",SB_LIB[15][1]],nach,["warn",SB_LIB[17][1]],dq]),
-    mk(2,"Halle 2","weiss","club:2",[["start","Aufrecht stehend in der roten Box."],...std,["ablauf",SB_LIB[8][1]],["ablauf",SB_LIB[9][1]],nach,wm,dq]),
-    mk(3,"Halle 5","rosa","club:3",[["start",SB_LIB[2][1]],...std,["ablauf",SB_LIB[10][1]],["ablauf",SB_LIB[12][1]],nach,wm,dq]),
-    mk(4,"Halle 6","gruen","club:4",[["start",SB_LIB[2][1]],...std,["ablauf",SB_LIB[13][1]],["ablauf",SB_LIB[14][1]],nach,wm,dq]),
-    mk(5,"Halle 7","blau","club:5",[["start",SB_LIB[3][1]],...std,["ablauf",SB_LIB[11][1]],["ablauf",SB_LIB[12][1]],nach,wm,dq])]};
+    mk(1,"Halle 1","gelb","club:1",[["start","Aufrecht stehend in der Box."],...std,["ablauf",SB_LIB[7][1]],["ablauf",SB_LIB[8][1]],["ablauf",SB_LIB[16][1]],nach,["warn",SB_LIB[18][1]],dq]),
+    mk(2,"Halle 2","weiss","club:2",[["start","Aufrecht stehend in der roten Box."],...std,["ablauf",SB_LIB[9][1]],["ablauf",SB_LIB[10][1]],nach,wm,dq]),
+    mk(3,"Halle 5","rosa","club:3",[["start",SB_LIB[2][1]],...std,["ablauf",SB_LIB[11][1]],["ablauf",SB_LIB[13][1]],nach,wm,dq]),
+    mk(4,"Halle 6","gruen","club:4",[["start",SB_LIB[2][1]],...std,["ablauf",SB_LIB[14][1]],["ablauf",SB_LIB[15][1]],nach,wm,dq]),
+    mk(5,"Halle 7","blau","club:5",[["start",SB_LIB[3][1]],...std,["ablauf",SB_LIB[12][1]],["ablauf",SB_LIB[13][1]],nach,wm,dq])]};
 }
-async function sbLoad(){ if(SBR) return; try{ const x = await DB.get("kv","sbr"); SBR = x ? x.v : sbDefault(); }catch(e){ SBR = sbDefault(); } }
+async function sbLoad(){ if(SBR) return; try{ const x = await DB.get("kv","sbr"); SBR = x ? x.v : sbDefault(); }catch(e){ SBR = sbDefault(); }
+  const OLD = "Fällt die rote Stop-Plate zu früh, darf auf eine der **roten Ersatzplatten** (links und rechts vom Rack) geschossen werden.";
+  const RES = SB_LIB.find(x => x[1].startsWith("Es gibt **zwei Reserve"))[1];
+  let ch = false; SBR.stages.forEach(s => s.blocks.forEach(b => { if(b.text===OLD){ b.text = RES; ch = true; } }));
+  if(!SBR.allFromStart){ SBR.stages.forEach(s => { if(sbAddAll(s.blocks)) ch = true; }); SBR.allFromStart = true; ch = true; }
+  if(ch) sbSave(); }
 let sbT = null;
 function sbSave(){ clearTimeout(sbT); sbT = setTimeout(async () => { try{ await DB.put("kv", {k:"sbr", v:SBR}); }catch(e){ console.warn(e); } }, 300); }
 const sbCol = k => SB_COLORS.find(c=>c.k===k) || SB_COLORS[0];
@@ -1862,7 +1872,7 @@ function sbDraw(){
   el.innerHTML = h;
   const chg = (redraw) => { sbSave(); if(redraw!==false) sbDraw(); else { const pv = el.querySelector(".sb-prev"); if(pv) pv.innerHTML = sbSheetHTML(st); } };
   el.querySelectorAll("[data-sbo]").forEach(b => b.onclick = () => { SB_OPEN = +b.dataset.sbo; sbDraw(); });
-  $("#sbAdd").onclick = () => { const n = SBR.stages.length+1; SBR.stages.push({id:uid(), n, title:"Stage "+n, hall:"Halle "+n, color:"bunt", photo:"", blocks:[{sec:"start",text:SB_LIB[4][1]},{sec:"start",text:SB_LIB[5][1]},{sec:"nach",text:SB_LIB[16][1]},{sec:"warn",text:SB_LIB[19][1]}]}); SB_OPEN = SBR.stages.length-1; chg(); };
+  $("#sbAdd").onclick = () => { const n = SBR.stages.length+1; SBR.stages.push({id:uid(), n, title:"Stage "+n, hall:"Halle "+n, color:"bunt", photo:"", blocks:[{sec:"start",text:SB_LIB[4][1]},{sec:"start",text:SB_LIB[5][1]},{sec:"nach",text:SB_LIB[17][1]},{sec:"warn",text:SB_LIB[20][1]}]}); SB_OPEN = SBR.stages.length-1; chg(); };
   $("#sbReset").onclick = () => { if(!confirm("Alle Stagebriefings auf den Standard zurücksetzen? Eigene Änderungen gehen verloren.")) return; const lib = SBR.lib; SBR = sbDefault(); SBR.lib = lib; SB_OPEN = 0; chg(); };
   $("#sbPrintAll").onclick = () => printHTML(SBR.stages.map(sbSheetHTML).join(""));
   if(!st) return;
@@ -1957,7 +1967,9 @@ function T(type, cx, cy, s, fx, fy, col, stop){
 }
 const CLUB_DEF = {
   1: {ck:"gelb", col:"#f5e400", cam:{yh:490, berm:680}, items:()=>[T("r10",446,502,34,446,736), T("rect",722,483,28,722,738), T("r12",902,504,50,902,755,null,true), T("tri",1009,478,42,1009,740), T("r10",1111,484,34,1111,690)]},
-  2: {ck:"weiss", col:"#e6e6e6", cam:{yh:430, berm:650}, items:()=>[709,768,826,952,1009].map((x,i)=>T("r8",x,437,34,x,695,null,i===2)), note:"Fallplattenständer (Plate Rack) mit 5 Platten, rote Platte = Stop-Plate."},
+  2: {ck:"weiss", col:"#e6e6e6", cam:{yh:430, berm:650}, items:()=>[709,768,826,952,1009].map((x,i)=>T("r8",x,437,34,x,695,null,i===2))
+      .concat([508,1143].map(x=>Object.assign(T("rect",x,494,32,x,512,"#e8463c"),{reserve:true}))),
+      note:"Fallplattenständer (Plate Rack) mit 5 Platten, rote Platte = Stop-Plate. Links und rechts je eine Reserve-Stop-Plate (R)."},
   3: {ck:"pink", col:"#ff2bb4", cam:{yh:395, berm:590}, items:()=>[T("r10",647,403,36,647,612), T("tri",629,510,26,629,637), T("r10",760,418,30,760,662,null,true), T("r10",861,394,34,861,688), T("r10",1100,424,38,1100,600)], note:"Zwei Ziele hinter bzw. vor der fahrbaren Barrikade."},
   4: {ck:"gruen", col:"#66e000", cam:{yh:480, berm:650}, items:()=>[T("rect",470,494,20,470,655), T("r10",575,488,34,575,662), T("tri",695,588,28,695,690), T("r8",800,523,18,800,650,null,true), T("r10",993,490,34,993,660)], note:"Stop-Plate hängend am Gestell, Dreieck vor der Barrikade."},
   5: {ck:"blau", col:"#7bb8f2", cam:{yh:455, berm:610}, items:()=>[T("r10",413,544,28,413,680), T("r10",681,463,32,681,500), T("r12",880,440,32,880,735,null,true), T("r10",1069,470,28,1069,500), T("rect",1265,535,26,1265,655)], note:"Zwei hängende Ziele am Kugelfang, Stop-Plate hinter der mittleren Barrikade."},
@@ -1965,8 +1977,8 @@ const CLUB_DEF = {
   6: {ck:"bunt", col:"#ff7a45", cam:{yh:500, berm:587, fromBox:true}, items:()=>[T("r10",673,511,18,672,590), T("rect",713,508,10,710,602,"#5fd94a"), T("r8",736,523,13,736,582,"#5fd94a"),
       T("r12",773,506,22,773,623,null,true), T("r8",799,524,15,799,582,"#5fd94a"), T("rect",839,513,10,837,593), T("tri",889,551,13,893,609,"#e8463c"), T("r8",937,500,12,937,594), T("r10",947,557,16,949,607,"#5fd94a")],
       note:"Foto von der Box aus. Zwei Farbsets (orange / grün) mit gemeinsamer Stop-Plate (großes rotes Ziel); zwei fahrbare Barrikaden rechts (Dreieck, Fünfeck)."},
-  7: {ck:"weiss", col:"#e6e6e6", cam:{yh:440, berm:520, fromBox:true}, items:()=>[T("r10",616,445,22,615,548,"#ff2bb4",true)].concat([685,745,775,807,837].map(x=>T("r8",x,455,20,x,583,x===775?"#ff2bb4":null))),
-      note:"Plate Rack mit 5 Platten (eine rosa), rosa Ziel im Reifen links = Stop-Plate (bitte prüfen). Papierscheiben an der rechten Wand gehören nicht zur Stage."},
+  7: {ck:"weiss", col:"#e6e6e6", cam:{yh:440, berm:520, fromBox:true}, items:()=>[Object.assign(T("r10",616,445,22,615,548,"#ff2bb4"),{reserve:true})].concat([685,745,775,807,837].map(x=>T("r8",x,455,20,x,583,x===775?"#ff2bb4":null,x===775))),
+      note:"Plate Rack mit 5 Platten, die rosa Platte in der Mitte ist die Stop-Plate. Rosa Ziel im Reifen links = Reserve-Stop-Plate. Papierscheiben an der rechten Wand gehören nicht zur Stage."},
   8: {ck:"rosa", col:"#f7a1df", cam:{yh:440, berm:650}, items:()=>[T("r12",393,427,60,390,720), T("tri",622,530,32,625,680), T("r12",737,430,60,745,720), T("r10",957,535,32,957,675,null,true), T("rect",1108,398,22,1112,705)],
       note:"Zwei fahrbare Barrikaden: Dreieck links und Stop-Plate rechts jeweils im Reifen vor der Barrikade."},
   9: {ck:"gruen", col:"#66e000", cam:{yh:470, berm:715}, items:()=>[T("tri",310,632,55,308,805), T("r10",511,508,42,511,720), T("r12",617,453,65,625,825,null,true), T("r10",792,510,34,792,720), T("r10",1134,503,36,1134,720)],
@@ -1990,7 +2002,7 @@ function clubEstimate(n){
     const z = Math.min(Z(p.y), Zb), lat = (p.x - c.cx)*z/c.F;
     const y = c.fromBox ? z - 0.45 : D - (Zb - z);
     mx = Math.max(mx, Math.abs(lat));
-    items.push({id:uid(), type:p.type, x:Math.round(lat*10)/10, y:Math.round(y*10)/10, stop:p.stop});
+    items.push({id:uid(), type:p.type, x:Math.round(lat*10)/10, y:Math.round(y*10)/10, stop:p.stop, reserve:p.reserve||undefined});
   });
   return {id:"clublayout:"+n, name: st.name + " – Layout", kind:"room", W: Math.max(8, Math.ceil(mx*2+2)), D, items, est:true, anchor: c.fromBox ? null : "back",
     notes: "≈ aus dem Foto geschätzt – bitte nachmessen. " + (c.fromBox ? "Foto von der Box aus aufgenommen." : "Box-Position angenommen: Halle 20 m (Box → Kugelfang). Hallenlänge unten rechts eintragen – die Ziele bleiben dabei im gleichen Abstand zum Kugelfang.")};
@@ -2029,8 +2041,8 @@ const STD = stdStages();
 
 function plates(st){ return st.items.filter(i=>i.type!=="box"); }
 function plateLabels(st){
-  const ps = plates(st).filter(p=>!p.stop).slice().sort((a,b)=>a.x-b.x);
-  const L = {}; ps.forEach((p,i)=>L[p.id]=String(i+1)); plates(st).filter(p=>p.stop).forEach(p=>L[p.id]="S"); return L;
+  const ps = plates(st).filter(p=>!p.stop && !p.reserve).slice().sort((a,b)=>a.x-b.x);
+  const L = {}; ps.forEach((p,i)=>L[p.id]=String(i+1)); plates(st).filter(p=>p.stop).forEach(p=>L[p.id]="S"); plates(st).filter(p=>p.reserve).forEach(p=>L[p.id]="R"); return L;
 }
 function nearestBox(st, p){
   const bs = st.items.filter(i=>i.type==="box"); if(!bs.length) return {x:0,y:0,s:0.91};
@@ -2039,56 +2051,75 @@ function nearestBox(st, p){
 function boxFront(b){ return {x:b.x, y:b.y + (b.s||0.91)/2}; }
 function measureRoom(st, p){ const b = boxFront(nearestBox(st,p)), dx=p.x-b.x, dy=p.y-b.y; return {d:Math.hypot(dx,dy), lat:dx, fwd:dy, ang:Math.atan2(dx,dy)*180/Math.PI}; }
 
+function hallDims(st){
+  const W = st.W||20, D = st.D||30, back = st.back!=null ? +st.back : 3, end = st.bermEnd!=null ? Math.max(+st.bermEnd, D) : D + 1.5;
+  return {W, D, back, end};
+}
+function topOf(p){ return p.top || PT[p.type].top || 1.5; }
 function roomSVG(st, sel, opts){
   opts = opts||{};
-  const W = st.W||20, D = st.D||30, back = 3, fs = Math.max(0.35, Math.max(W,D)/50);
-  const vb = [-W/2-1, -D-1, W+2, D+back+2];
-  let g = `<rect x="${-W/2}" y="${-D}" width="${W}" height="${D+back}" fill="#fff"/>`;
-  // Querlinien alle 5 m (dünn) mit Beschriftung
-  for(let y=5; y<D; y+=5){
-    g += `<line x1="${-W/2}" y1="${-y}" x2="${W/2}" y2="${-y}" stroke="#b9c0cf" stroke-width="${fs*0.04}"/>`;
-    g += `<text x="${-W/2+0.2}" y="${-y-0.15}" font-size="${fs*0.8}" fill="#7a8296">${y} m</text>`;
+  const {W, D, back, end} = hallDims(st), fs = Math.max(0.35, Math.max(W, end+back)/50);
+  const ml = fs*7.5, mr = fs*1.2;
+  const vb = [-W/2-ml, -end-fs*2.2, W+ml+mr, end+back+fs*(opts.noInfo ? 9 : 7.8)];
+  const f1 = v => de1(v);
+  const T = (x,y,t,c,sz,anc,rot) => `<text x="${x}" y="${y}" font-size="${fs*(sz||0.75)}" fill="${c}" font-weight="700" text-anchor="${anc||"middle"}"${rot?` transform="rotate(${rot} ${x} ${y})"`:""} paint-order="stroke" stroke="#fff" stroke-width="${fs*0.22}">${t}</text>`;
+  const L = (x1,y1,x2,y2,c,w,da) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${fs*(w||0.06)}"${da?` stroke-dasharray="${da}"`:""}/>`;
+  const AR = (x1,y1,x2,y2,c) => { const a = Math.atan2(y2-y1,x2-x1), k = fs*0.45; let o = L(x1,y1,x2,y2,c,0.07);
+    [[x1,y1,a],[x2,y2,a+Math.PI]].forEach(([x,y,b]) => o += `<path d="M${x},${y} L${x+k*Math.cos(b+.4)},${y+k*Math.sin(b+.4)} L${x+k*Math.cos(b-.4)},${y+k*Math.sin(b-.4)}Z" fill="${c}"/>`); return o; };
+  // Halle (Hallenanfang bis Ende Kugelfang)
+  let g = `<rect x="${-W/2}" y="${-end}" width="${W}" height="${end+back}" fill="#fff" stroke="#333" stroke-width="${fs*0.18}"/>`;
+  // Kugelfang schraffiert
+  if(end > D){ g += `<defs><pattern id="hatch" width="${fs*0.6}" height="${fs*0.6}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${fs*0.6}" stroke="#9a8a7a" stroke-width="${fs*0.12}"/></pattern></defs>
+    <rect x="${-W/2}" y="${-end}" width="${W}" height="${end-D}" fill="url(#hatch)" opacity=".55"/>`; }
+  g += L(-W/2,-D,W/2,-D,"#333",0.22) + T(0,-D-fs*0.3,"Kugelfang","#555",0.7);
+  // Querlinien alle 5 m
+  for(let y=5; y<D; y+=5) g += L(-W/2,-y,W/2,-y, y===10 ? "#1f4fd0" : "#c3c8d4", y===10 ? 0.2 : 0.04) + `<text x="${W/2-fs*0.2}" y="${-y-fs*0.15}" font-size="${fs*0.6}" fill="#8890a0" text-anchor="end">${y} m</text>`;
+  // Mittellinie, Startlinie
+  g += L(0,-end,0,back,"#2f6fd6",0.06,`${fs*0.6} ${fs*0.3}`);
+  g += L(-W/2,0,W/2,0,"#1f4fd0",0.26) + T(-W/2+fs*0.2,fs*0.95,"Startlinie","#1f4fd0",0.7,"start");
+  // Hallenmaße links außen: Hallenanfang→Startlinie, Startlinie→Kugelfang, Kugelfang-Tiefe
+  const xd = -W/2 - fs*2.2, xd2 = -W/2 - fs*5;
+  g += L(-W/2,back,xd2-fs*0.4,back,"#999",0.04) + L(-W/2,0,xd-fs*0.4,0,"#999",0.04) + L(-W/2,-D,xd2-fs*0.4,-D,"#999",0.04) + L(-W/2,-end,xd2-fs*0.4,-end,"#999",0.04);
+  if(back>0) g += AR(xd,back,xd,0,"#444") + T(xd-fs*0.35,back/2+fs*0.25,f1(back),"#444",0.7,"end");
+  g += AR(xd,0,xd,-D,"#d0021b") + T(xd-fs*0.3,-D/2,`${f1(D)} m bis Kugelfang`,"#d0021b",0.7,"middle",-90);
+  if(end > D) g += AR(xd,-D,xd,-end,"#7a5a3a") + T(xd-fs*0.35,-(D+end)/2+fs*0.25,f1(end-D),"#7a5a3a",0.65,"end");
+  g += AR(xd2,back,xd2,-end,"#444") + T(xd2-fs*0.3,-(end-back)/2,`Halle ${f1(end+back)} m`,"#444",0.7,"middle",-90);
+  const P = plates(st), Lb = plateLabels(st), dims = !opts.noDims;
+  if(dims){
+    // ab Startlinie (rot), zur Seitenwand (grün), zwischen Zielen (blau)
+    const PX = P.slice().sort((a,b)=>a.x-b.x);
+    PX.forEach((p,i) => { const ox = (i%2 ? 1 : -1)*fs*0.55, fr = PX.length>1 ? 0.22 + 0.5*i/(PX.length-1) : 0.5;
+      g += AR(p.x+ox, 0, p.x+ox, -p.y, "#d0021b") + T(p.x+ox+(ox>0?fs*0.3:-fs*0.3), -p.y*fr, f1(p.y), "#d0021b", 0.72, ox>0?"start":"end"); });
+    P.forEach(p => { const w = p.x <= 0 ? -W/2 : W/2, y = -p.y + fs*0.9;
+      g += AR(w, y, p.x, y, "#1e9e3e") + T((w+p.x)/2, y-fs*0.25, f1(Math.abs(w-p.x)), "#1e9e3e", 0.68); });
+    const S = P.slice().sort((a,b)=>a.x-b.x);
+    for(let i=0;i<S.length-1;i++){ const a=S[i], b=S[i+1];
+      g += L(a.x,-a.y,b.x,-b.y,"#1f6fd0",0.07,`${fs*0.3} ${fs*0.2}`) + T((a.x+b.x)/2, -(a.y+b.y)/2 - fs*0.3, f1(Math.hypot(a.x-b.x,a.y-b.y)), "#1f6fd0", 0.68); }
   }
-  // Kugelfang, Box-Linie (0 m), Mittellinie, Ränder
-  g += `<line x1="${-W/2}" y1="${-D}" x2="${W/2}" y2="${-D}" stroke="#333" stroke-width="${fs*0.22}"/>`;
-  g += `<text x="0" y="${-D+fs*0.95}" font-size="${fs*0.75}" text-anchor="middle" fill="#555">Kugelfang</text>`;
-  g += `<line x1="${-W/2}" y1="0" x2="${W/2}" y2="0" stroke="#b9c0cf" stroke-width="${fs*0.05}" stroke-dasharray="${fs*0.25} ${fs*0.2}"/>`;
-  g += `<line x1="0" y1="${-D}" x2="0" y2="${back}" stroke="#2f6fd6" stroke-width="${fs*0.07}" stroke-dasharray="${fs*0.6} ${fs*0.3}"/>`;
-  g += `<line x1="${-W/2}" y1="${-D}" x2="${-W/2}" y2="${back}" stroke="#333" stroke-width="${fs*0.18}"/><line x1="${W/2}" y1="${-D}" x2="${W/2}" y2="${back}" stroke="#333" stroke-width="${fs*0.18}"/>`;
-  // Hallenmaße-Feld unten rechts
-  if(!opts.noInfo){
-    const bw = fs*7.2, bh = fs*2.6, bx = W/2 - bw - fs*0.3, by = back - bh - fs*0.3;
-    g += `<g class="hallinfo"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="${fs*0.2}" fill="#fff" stroke="#1f2a6b" stroke-width="${fs*0.08}"/>
-      <text x="${bx+fs*0.3}" y="${by+fs*1.05}" font-size="${fs*0.75}" fill="#1f2a6b" font-weight="700">Halle</text>
-      <text x="${bx+fs*0.3}" y="${by+fs*2.1}" font-size="${fs*0.75}" fill="#222">L ${de1(D)} m × B ${de1(W)} m</text></g>`;
-  }
-  const L = plateLabels(st);
-  // Maßlinien
-  plates(st).forEach(p => {
-    const b = boxFront(nearestBox(st,p)), m = measureRoom(st,p);
-    const lx = b.x + (p.x-b.x)*0.55, ly = b.y + (p.y-b.y)*0.55;
-    g += `<line x1="${b.x}" y1="${-b.y}" x2="${p.x}" y2="${-p.y}" stroke="#7a8296" stroke-width="${fs*0.05}" stroke-dasharray="${fs*0.4} ${fs*0.3}"/>`;
-    g += `<text x="${lx+fs*0.3}" y="${-ly}" font-size="${fs}" fill="${m.d<7?"#c8242b":"#334"}" font-weight="600" paint-order="stroke" stroke="#fff" stroke-width="${fs*0.25}">${de1(m.d)} m</text>`;
-  });
   st.items.forEach(it => {
     const on = it.id===sel;
     if(it.type==="box"){
       const s = it.s||0.91;
       g += `<g data-id="${it.id}"><rect x="${it.x-s/2}" y="${-it.y-s/2}" width="${s}" height="${s}" fill="rgba(31,42,107,.15)" stroke="#1f2a6b" stroke-width="${fs*0.1}"/>
         <rect x="${it.x-1}" y="${-it.y-1}" width="2" height="2" fill="transparent"/>
-        <text x="${it.x}" y="${-it.y+s/2+fs*1.1}" font-size="${fs*0.8}" text-anchor="middle" fill="#1f2a6b">Box</text></g>`;
+        <text x="${it.x}" y="${-it.y+s/2+fs*1.0}" font-size="${fs*0.65}" text-anchor="middle" fill="#1f2a6b">Box</text></g>`;
     } else {
-      const b = nearestBox(st,it), dx = it.x-b.x, dy = it.y-b.y, len = Math.hypot(dx,dy)||1;
-      const ux = dx/len, uy = dy/len, px = -uy, py = ux, w = PT[it.type].w*Math.max(1, fs*1.6);
-      const x1 = it.x + px*w/2, y1 = it.y + py*w/2, x2 = it.x - px*w/2, y2 = it.y - py*w/2;
-      const col = it.stop ? "#d0242c" : "#222";
-      g += `<g data-id="${it.id}"><circle cx="${it.x}" cy="${-it.y}" r="${fs*1.2}" fill="transparent"/>
-        <line x1="${x1}" y1="${-y1}" x2="${x2}" y2="${-y2}" stroke="${col}" stroke-width="${fs*(PT[it.type].round?0.35:0.5)}" stroke-linecap="${PT[it.type].round?"round":"butt"}"/>
-        <circle cx="${it.x+ux*fs*1.1}" cy="${-(it.y+uy*fs*1.1)}" r="${fs*0.62}" fill="${col}"/>
-        <text x="${it.x+ux*fs*1.1}" y="${-(it.y+uy*fs*1.1)+fs*0.27}" font-size="${fs*0.75}" text-anchor="middle" fill="#fff" font-weight="700">${L[it.id]}</text></g>`;
+      const col = it.stop || it.reserve ? "#d0242c" : "#222", r = fs*0.62;
+      g += `<g data-id="${it.id}"><circle cx="${it.x}" cy="${-it.y}" r="${fs*1.3}" fill="transparent"/>
+        <circle cx="${it.x}" cy="${-it.y}" r="${r}" fill="${col}"/>
+        <text x="${it.x}" y="${-it.y+fs*0.27}" font-size="${fs*0.75}" text-anchor="middle" fill="#fff" font-weight="700">${Lb[it.id]}</text>
+        <text x="${it.x}" y="${-it.y-r-fs*0.2}" font-size="${fs*0.55}" text-anchor="middle" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="${fs*0.18}">${it.reserve?"Reserve · ":""}H ${f1(topOf(it))}</text></g>`;
     }
     if(on) g += `<circle cx="${it.x}" cy="${-it.y}" r="${fs*1.6}" fill="none" stroke="#c8242b" stroke-width="${fs*0.12}" stroke-dasharray="${fs*0.3} ${fs*0.2}"/>`;
   });
+  if(!opts.noInfo){
+    const bw = fs*11.5, bh = fs*3.7, bx = W/2 - bw, by = back + fs*1.4;
+    g += `<g class="hallinfo"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="${fs*0.2}" fill="#fff" stroke="#1f2a6b" stroke-width="${fs*0.08}"/>
+      <text x="${bx+fs*0.3}" y="${by+fs*0.95}" font-size="${fs*0.7}" fill="#1f2a6b" font-weight="700">Halle ${f1(W)} m breit</text>
+      <text x="${bx+fs*0.3}" y="${by+fs*1.85}" font-size="${fs*0.62}" fill="#222">Anfang → Startlinie ${f1(back)} m</text>
+      <text x="${bx+fs*0.3}" y="${by+fs*2.65}" font-size="${fs*0.62}" fill="#222">Startlinie → Kugelfang ${f1(D)} m</text>
+      <text x="${bx+fs*0.3}" y="${by+fs*3.45}" font-size="${fs*0.62}" fill="#222">Startlinie → Ende Kugelfang ${f1(end)} m</text></g>`;
+  }
   return {vb: vb.join(" "), inner: g};
 }
 
@@ -2132,7 +2163,7 @@ function photoSVG(st, sel){
   }
   const L = plateLabels(st);
   plates(st).forEach(it => {
-    const s = it.s || fs*2, hp = it.h || fs*4, col = it.stop ? "#d0242c" : (it.col || "#f2f2f2");
+    const s = it.s || fs*2, hp = it.h!=null ? it.h : fs*4, col = it.stop || it.reserve ? "#d0242c" : (it.col || "#f2f2f2");
     const m = measurePhoto(st, it);
     g += `<g data-id="${it.id}"><line x1="${it.x}" y1="${it.y}" x2="${it.x}" y2="${it.y-hp}" stroke="#333" stroke-width="${fs*0.18}"/>`;
     if(PT[it.type].round) g += `<circle cx="${it.x}" cy="${it.y-hp-s/2}" r="${s/2}" fill="${col}" stroke="#222" stroke-width="${fs*0.12}"/>`;
@@ -2140,6 +2171,7 @@ function photoSVG(st, sel){
     else g += `<rect x="${it.x-s/2}" y="${it.y-hp-s*1.33}" width="${s}" height="${s*1.33}" fill="${col}" stroke="#222" stroke-width="${fs*0.12}"/>`;
     g += `<circle cx="${it.x}" cy="${it.y}" r="${fs*0.3}" fill="#ffd400" stroke="#222" stroke-width="${fs*0.08}"/>
       <text x="${it.x}" y="${it.y-hp-s*(PT[it.type].round?0.5:PT[it.type].tri?0.6:0.67)+fs*0.3}" font-size="${fs*0.9}" text-anchor="middle" fill="${it.stop?"#fff":"#222"}" font-weight="700" paint-order="stroke" stroke="${it.stop?"#d0242c":"#fff"}" stroke-width="${fs*0.12}">${L[it.id]}</text>`;
+    if(it.reserve) g += `<text x="${it.x}" y="${it.y-hp-s*1.6}" font-size="${fs*0.75}" text-anchor="middle" fill="#d0021b" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="${fs*0.2}">Reserve</text>`;
     if(m) g += `<text x="${it.x}" y="${it.y+fs*1.3}" font-size="${fs}" text-anchor="middle" fill="#111" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="${fs*0.3}">≈ ${de1(m.d)} m</text>`;
     g += `<rect x="${it.x-s}" y="${it.y-hp-s*1.4}" width="${s*2}" height="${hp+s*1.4+fs*0.6}" fill="transparent"/></g>`;
     if(it.id===sel) g += `<rect x="${it.x-s*0.8}" y="${it.y-hp-s*1.5}" width="${s*1.6}" height="${hp+s*1.5+fs*0.5}" fill="none" stroke="#c8242b" stroke-width="${fs*0.12}" stroke-dasharray="${fs*0.4} ${fs*0.25}"/>`;
@@ -2152,15 +2184,23 @@ function stageRows(st){
   const L = plateLabels(st);
   return plates(st).map(p => {
     const m = st.kind==="photo" ? measurePhoto(st,p) : measureRoom(st,p);
-    return {p, nr:L[p.id], typ: PT[p.type].name + (p.stop?" – Stop-Plate":""), m, top: p.top || PT[p.type].top};
-  }).sort((a,b) => (a.nr==="S") - (b.nr==="S") || (+a.nr) - (+b.nr));
+    return {p, nr:L[p.id], typ: PT[p.type].name + (p.stop?" – Stop-Plate":"") + (p.reserve?" – Reserve-Stop-Plate":""), m, top: p.top || PT[p.type].top};
+  }).sort((a,b) => { const k = n => n==="S" ? 1000 : n==="R" ? 1001 : +n; return k(a.nr) - k(b.nr); });
+}
+function roomTable(st){
+  const {W} = hallDims(st), P = plates(st), Lb = plateLabels(st), S = P.slice().sort((a,b)=>a.x-b.x);
+  if(!P.length) return "";
+  return `<table class="rmt"><tr><th>Ziel</th><th>Typ</th><th>ab Startlinie</th><th>von links</th><th>von rechts</th><th>Luftlinie</th><th>zum nächsten Ziel</th><th>Höhe</th></tr>
+    ${S.map((p,i)=>{ const n = S[i+1], d = Math.hypot(p.x - nearestBox(st,p).x, p.y);
+      return `<tr><td><b style="${p.stop||p.reserve?"color:#d0242c":""}">${Lb[p.id]}</b></td><td>${esc(PT[p.type].name)}${p.stop?" – Stop":""}${p.reserve?" – Reserve-Stop":""}</td><td style="color:#d0021b">${de1(p.y)}</td><td style="color:#1e9e3e">${de1(p.x+W/2)}</td><td style="color:#1e9e3e">${de1(W/2-p.x)}</td><td>${de1(d)}</td>
+        <td style="color:#1f6fd0">${n ? `→ ${Lb[n.id]}: ${de1(Math.hypot(p.x-n.x,p.y-n.y))}` : "–"}</td><td>${de1(topOf(p))}</td></tr>`; }).join("")}</table>`;
 }
 function stagePrintHTML(st){
   const rows = stageRows(st), photo = st.kind==="photo";
-  const tbl = rows.some(r=>r.m) ? `<table><tr><th>Ziel</th><th>Typ</th><th>Entfernung</th><th>seitlich (+ rechts)</th><th>Winkel</th>${photo?"":"<th>Oberkante</th>"}</tr>
+  const tbl = !photo ? roomTable(st) : rows.some(r=>r.m) ? `<table><tr><th>Ziel</th><th>Typ</th><th>Entfernung</th><th>seitlich (+ rechts)</th><th>Winkel</th>${photo?"":"<th>Oberkante</th>"}</tr>
     ${rows.map(r=>`<tr><td>${r.nr}</td><td>${esc(r.typ)}</td><td>${r.m?de1(r.m.d)+" m ("+Math.round(r.m.d/0.9144)+" yd)":"–"}</td><td>${r.m?de1(r.m.lat)+" m":"–"}</td><td>${r.m?Math.round(r.m.ang)+"°":"–"}</td>${photo?"":`<td>${de1(r.top)} m</td>`}</tr>`).join("")}</table>` : "";
   return `<div class="sheet stp"><h1>${esc(st.name||"Stage")}</h1>
-    <div class="sub">${photo ? (calibH(st) ? "Foto mit Bemaßung – Entfernungen ab Vorderkante der Box, aus dem Foto berechnet (≈)" : "Foto-Aufstellung") : `Draufsicht · Querlinien alle 5 m · Maße ab Vorderkante (Mitte) der nächstgelegenen Box · Halle ${de1(st.D)} m lang × ${de1(st.W)} m breit${st.est?" · ≈ aus Foto geschätzt":""}`}</div>
+    <div class="sub">${photo ? (calibH(st) ? "Foto mit Bemaßung – Entfernungen ab Vorderkante der Box, aus dem Foto berechnet (≈)" : "Foto-Aufstellung") : `Draufsicht · alle Maße in Metern · <span style="color:#d0021b">rot = ab Startlinie</span> · <span style="color:#1e9e3e">grün = zur Seitenwand</span> · <span style="color:#1f6fd0">blau = zwischen den Zielen</span> · H = Höhe Oberkante${st.est?" · ≈ aus Foto geschätzt":""}`}</div>
     ${stageSVGString(st)}${tbl}
     ${st.schematic ? `<div class="nt">${esc(st.code)} · ${esc(st.facts||"")}<br>Maße nach offiziellem SCSA-Diagramm (Ausgabe September 2026).</div>` : ""}
     ${st.notes ? `<div class="nt">${esc(st.notes)}</div>` : ""}</div>`;
@@ -2290,7 +2330,11 @@ function openEditor(st, isNew, startCalib){
     </div>
     <div class="hint" id="eHint" style="display:none"></div>
     <div class="ed-main"><div class="ed-canvas"><svg id="eSvg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
-      ${photo ? "" : `<div class="hallbox"><b>Halle</b><label>Länge <small>(Box → Kugelfang)</small><span><input type="number" step="0.5" min="3" id="eD" value="${st.D}"> m</span></label><label>Breite<span><input type="number" step="0.5" min="2" id="eW" value="${st.W}"> m</span></label></div>`}</div><div class="ed-side" id="eSide"></div></div>`;
+      ${photo ? "" : `<div class="hallbox"><b>Halle</b>
+        <label>Breite<span><input type="number" step="0.1" min="2" id="eW" value="${hallDims(st).W}"> m</span></label>
+        <label>Anfang → Startlinie<span><input type="number" step="0.1" min="0" id="eB" value="${hallDims(st).back}"> m</span></label>
+        <label>Startlinie → Kugelfang<span><input type="number" step="0.1" min="3" id="eD" value="${hallDims(st).D}"> m</span></label>
+        <label>Startlinie → Ende Kugelfang<span><input type="number" step="0.1" min="3" id="eE" value="${hallDims(st).end}"> m</span></label></div>`}</div><div class="ed-side" id="eSide"></div></div>`;
   el.classList.add("show");
   $("#eName").oninput = e => { st.name = e.target.value; ED.dirty = true; };
   $("#eClose").onclick = () => { if(ED.dirty && !confirm("Änderungen verwerfen?")) return; el.classList.remove("show"); el.innerHTML=""; ED=null; };
@@ -2302,12 +2346,16 @@ function openEditor(st, isNew, startCalib){
     $("#eBox").onchange = e => { st.calib.size = +e.target.value; ED.dirty = true; redraw(); side(); };
     $("#eTop").onclick = photoToRoom;
   } else {
+    const num = (id, d) => { const v = parseFloat(String($(id).value).replace(",",".")); return isNaN(v) ? d : v; };
     const upd = () => {
-      const D = Math.max(3, +String($("#eD").value).replace(",",".")||st.D), W = Math.max(2, +String($("#eW").value).replace(",",".")||st.W);
-      if(st.anchor==="back" && D!==st.D){ const dd = D - st.D; plates(st).forEach(p => p.y = Math.round((p.y+dd)*10)/10); }
-      st.D = D; st.W = W; ED.dirty = true; redraw(); side();
+      const h = hallDims(st), D = Math.max(3, num("#eD", h.D)), W = Math.max(2, num("#eW", h.W)), B = Math.max(0, num("#eB", h.back));
+      let E = Math.max(D, num("#eE", h.end));
+      if(D!==h.D){ if(st.anchor==="back"){ const dd = D - h.D; plates(st).forEach(p => p.y = Math.round((p.y+dd)*10)/10); }
+        if(num("#eE", h.end)===h.end) E = Math.max(D, h.end + (D - h.D)); }
+      st.D = D; st.W = W; st.back = B; st.bermEnd = E; ED.dirty = true;
+      $("#eE").value = E; redraw(); side();
     };
-    $("#eD").onchange = upd; $("#eW").onchange = upd;
+    ["#eD","#eW","#eB","#eE"].forEach(id => $(id).onchange = upd);
   }
   $("#ezIn").onclick = () => { ED.z = Math.min(10, ED.z*1.5); redraw(); };
   $("#ezOut").onclick = () => { ED.z = Math.max(1, ED.z/1.5); if(ED.z===1) ED.pan=[0,0]; redraw(); };
@@ -2347,7 +2395,7 @@ function onMove(e){
   if(st.kind==="photo"){ it.x = Math.round(p.x - ED.drag.dx); it.y = Math.round(p.y - ED.drag.dy); }
   else {
     it.x = Math.round((p.x - ED.drag.dx)*10)/10; it.y = Math.round((-p.y - ED.drag.dy)*10)/10;
-    it.x = Math.max(-st.W/2, Math.min(st.W/2, it.x)); it.y = Math.max(-3, Math.min(st.D, it.y));
+    it.x = Math.max(-st.W/2, Math.min(st.W/2, it.x)); const hd = hallDims(st); it.y = Math.max(-hd.back, Math.min(hd.end, it.y));
   }
   ED.dirty = true; redraw();
 }
@@ -2388,6 +2436,7 @@ function side(){
       h += `<b>Ziel ${plateLabels(st)[it.id]}</b>
         <label>Typ <select id="pT">${["r8","r10","r12","rect","tri"].map(k=>`<option value="${k}"${it.type===k?" selected":""}>${PT[k].name}</option>`).join("")}</select></label>
         <label>Stop-Plate (rot) <input type="checkbox" id="pStop"${it.stop?" checked":""} style="width:26px;height:26px"></label>
+        <label>Reserve-Stop-Plate <input type="checkbox" id="pRes"${it.reserve?" checked":""} style="width:26px;height:26px"></label>
         ${photo ? `<label>Größe im Bild <input type="range" id="pSz" min="${Math.round(st.iw/200)}" max="${Math.round(st.iw/8)}" value="${it.s}"></label>
           <label>Ständerlänge <input type="range" id="pH" min="0" max="${Math.round(st.ih/2)}" value="${it.h}"></label>`
         : `<label>X (seitlich, m) <input type="number" step="0.1" id="pX" value="${it.x}"></label>
@@ -2398,7 +2447,11 @@ function side(){
   } else h += `<p class="muted">Ziel antippen zum Bearbeiten, ziehen zum Verschieben.</p>`;
   const rows = stageRows(st);
   const anyM = rows.some(r=>r.m);
-  if(rows.length){
+  if(!photo && rows.length){
+    const {W} = hallDims(st), Lb = plateLabels(st), S = plates(st).slice().sort((a,b)=>a.x-b.x);
+    h += `<b>Maße</b> <span class="muted">(m)</span><table><tr><th>Ziel</th><th style="color:#d0021b">Start</th><th style="color:#1e9e3e">li</th><th style="color:#1e9e3e">re</th><th style="color:#1f6fd0">nächst.</th><th>H</th></tr>
+      ${S.map((p,i)=>{ const n = S[i+1]; return `<tr><td>${Lb[p.id]}${p.stop?" 🟥":""}</td><td>${de1(p.y)}</td><td>${de1(p.x+W/2)}</td><td>${de1(W/2-p.x)}</td><td>${n?Lb[n.id]+": "+de1(Math.hypot(p.x-n.x,p.y-n.y)):"–"}</td><td>${de1(topOf(p))}</td></tr>`; }).join("")}</table>`;
+  } else if(rows.length){
     h += `<b>Maße</b> <span class="muted">(ab Vorderkante Box${photo?", aus dem Foto ≈":""})</span>
       <table><tr><th>Ziel</th><th>Entf.</th><th>seitl.</th><th>Winkel</th></tr>
       ${rows.map(r=>`<tr><td>${r.nr} ${r.p.stop?"🟥":""}</td><td${r.m&&r.m.d<7?' style="color:#c8242b"':""}>${r.m?de1(r.m.d)+" m":"–"}</td><td>${r.m?de1(r.m.lat):"–"}</td><td>${r.m?Math.round(r.m.ang)+"°":"–"}</td></tr>`).join("")}</table>`;
@@ -2412,7 +2465,8 @@ function side(){
   const ch = fn => e => { fn(e.target); ED.dirty = true; redraw(); };
   const on = (id, fn, live) => { const x = $(id); if(x) x[live?"oninput":"onchange"] = ch(fn); };
   on("#pS", t => it.s = +t.value); on("#pT", t => { it.type = t.value; delete it.top; side(); });
-  on("#pStop", t => { it.stop = t.checked; side(); });
+  on("#pStop", t => { it.stop = t.checked; if(t.checked) it.reserve = false; side(); });
+  on("#pRes", t => { it.reserve = t.checked; if(t.checked) it.stop = false; side(); });
   on("#pX", t => it.x = +t.value); on("#pY", t => it.y = +t.value); on("#pTop", t => it.top = +t.value);
   on("#pSz", t => it.s = +t.value, true); on("#pH", t => it.h = +t.value, true);
   if($("#pX")) { $("#pX").onchange = ch(t=>{ it.x = +t.value; side(); }); $("#pY").onchange = ch(t=>{ it.y = +t.value; side(); }); }
