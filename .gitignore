@@ -3,3 +3,6 @@ build/
 local.properties
 *.iml
 .idea/
+desktop/node_modules/
+desktop/dist/
+desktop/index.html

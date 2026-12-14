@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private static final int REQ_CAM = 4712;
 
     private WebView web;
+    private SyncService sync;
     private ValueCallback<Uri[]> fileCallback;
     private boolean pageReady = false;
     private Uri pendingUri = null;
@@ -49,10 +50,14 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
+        s.setAllowUniversalAccessFromFileURLs(true);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
 
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
+        sync = new SyncService(this, new SyncService.Listener() {
+            public void onIncoming(String id) { js("window.onSyncIncoming && window.onSyncIncoming()"); }
+        });
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -251,7 +256,22 @@ public class MainActivity extends Activity {
         });
     }
 
+    @Override
+    protected void onDestroy() {
+        try { if (sync != null) sync.stop(); } catch (Exception e) { }
+        super.onDestroy();
+    }
+
     private class Bridge {
+        @JavascriptInterface public String syncPlatform() { return "Android"; }
+        @JavascriptInterface public String syncDefaultName() { return Build.MANUFACTURER + " " + Build.MODEL; }
+        @JavascriptInterface public void syncStart(final String name) { new Thread(new Runnable() { public void run() { sync.start(name); } }).start(); }
+        @JavascriptInterface public String syncPeers() { return sync.peersJson(); }
+        @JavascriptInterface public String syncAddress() { return sync.ownAddress(); }
+        @JavascriptInterface public void syncPublishIndex(String json) { sync.putIndex(json); }
+        @JavascriptInterface public void syncPublishBewerb(String id, String json) { sync.putBewerb(id, json); }
+        @JavascriptInterface public String syncTakeIncoming() { return sync.takeIncoming(); }
+
         @JavascriptInterface
         public void download(final String id, final String url) {
             new Thread(new Runnable() {

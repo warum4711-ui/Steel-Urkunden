@@ -50,10 +50,40 @@ jobs:
           name: Steel_RWE-APK
           path: Steel_RWE.apk
 
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Windows-Programm bauen
+        shell: bash
+        run: |
+          cp app/src/main/assets/index.html desktop/index.html
+          cd desktop
+          for i in 1 2 3; do npm install --no-audit --no-fund && break; sleep 30; done
+          npx electron-builder --win portable --publish never
+          ls dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Steel_RWE-EXE
+          path: desktop/dist/Steel_RWE.exe
+
+  release:
+    needs: [build, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
       - name: Als Download (Release) veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Steel_RWE 1.0.${{ github.run_number }}
-          files: Steel_RWE.apk
+          files: |
+            out/Steel_RWE.apk
+            out/Steel_RWE.exe
           make_latest: true

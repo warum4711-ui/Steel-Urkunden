@@ -188,6 +188,13 @@ optgroup{font-weight:700;color:#1f2a6b}
 .home-list{display:flex;flex-direction:column;gap:8px}
 .home-row{background:#fff;border:1px solid #d5dae6;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .home-row.on{border:2px solid #1e9e3e}.home-row b{font-size:17px}.home-row small{display:block;color:#667;margin-top:2px}
+.sync-me{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.sync-me label{display:flex;gap:8px;align-items:center;margin:6px 0}.sync-me small{display:block;color:#556}
+.sync-peer{background:#fff;border:2px solid #1e9e3e;border-radius:10px;padding:10px 12px;margin:8px 0}.sync-peer.off{border-color:#ccc;opacity:.7}
+.sync-ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.sync-ph small{color:#667}
+.sync-ph .dot{width:12px;height:12px;border-radius:50%;background:#1e9e3e}.sync-peer.off .dot{background:#bbb}
+table.sync-t{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}table.sync-t th,table.sync-t td{border-bottom:1px solid #e3e6ee;padding:6px;text-align:left}
+table.sync-t input{width:22px;height:22px}
 .hallbox{position:absolute;right:10px;bottom:10px;flex-wrap:wrap;max-width:330px;background:#fff;border:2px solid #1f2a6b;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;gap:10px;align-items:flex-end}
 .hallbox b{color:#1f2a6b;align-self:center}.hallbox label{display:flex;flex-direction:column;gap:2px}.hallbox small{color:#778}
 .hallbox input{width:80px;font-size:16px;padding:4px;border:1px solid #bbc;border-radius:5px}
@@ -930,6 +937,7 @@ const TABS = [
   {id:"regeln",     t:"Regeln"},
   {id:"lists",      t:"Ergebnislisten"},
   {id:"certs",      t:"Urkunden"},
+  {id:"sync",       t:"🔄 Synchronisieren"},
   {id:"settings",   t:"⚙︎ Einstellungen"}
 ];
 let TAB = localStorage.getItem(LS_TAB) || "stages";
@@ -955,6 +963,7 @@ function render(){
   if(TAB==="stages") return renderStages(p);
   if(TAB==="tn") return renderTN(p);
   if(TAB==="settings") return renderSettings(p);
+  if(TAB==="sync") return renderSync(p);
   if(TAB==="certs" || TAB==="lists") return renderResults(p);
 }
 
@@ -2026,9 +2035,14 @@ async function bwSaveCurrent(){
   let id = bwCurId(), e = BW_LIST.find(x=>x.id===id);
   if(!e){ id = uid(); e = {id, name: bwAutoName(), date: M ? M.meta.date : ""}; BW_LIST.push(e); bwSetCur(id); }
   if(M){ e.date = M.meta.date || e.date; if(!e.renamed) e.name = bwAutoName(); }
-  e.saved = new Date().toISOString(); e.starts = R && R.combined ? R.combined.length : (TN && TN.rows ? TN.rows.length : 0);
-  try{ await DB.put("kv", {k:"bw:"+id, v:bwSnapshot()}); }catch(err){ alert("Speichern fehlgeschlagen: " + err.message); return; }
+  e.starts = R && R.combined ? R.combined.length : (TN && TN.rows ? TN.rows.length : 0);
+  const snap = bwSnapshot(), h = hashStr(JSON.stringify(snap));
+  if(e.rehash){ e.hash = h; delete e.rehash; }                       // nach dem Laden: Stand übernehmen, ohne Zeitstempel zu ändern
+  if(e.hash === h && e.saved) { await bwSaveList(); return; }      // nichts geändert – Zeitstempel bleibt (wichtig für Synchronisieren)
+  e.hash = h; e.saved = new Date().toISOString();
+  try{ await DB.put("kv", {k:"bw:"+id, v:snap}); }catch(err){ alert("Speichern fehlgeschlagen: " + err.message); return; }
   await bwSaveList();
+  if(typeof syncPublishOne==="function"){ syncPublishIndex(); syncPublishOne(id); }
 }
 /* gespeicherten Stand in die Arbeitsdaten schreiben und neu starten */
 async function bwRestore(data, id){
@@ -2039,6 +2053,7 @@ async function bwRestore(data, id){
     if(data.sbr) await DB.put("kv", {k:"sbr", v:data.sbr});
   }catch(e){ alert("Laden fehlgeschlagen: " + e.message); return; }
   bwSetCur(id);
+  try{ await bwLoadList(); const e = BW_LIST.find(x=>x.id===id); if(e){ e.rehash = true; await bwSaveList(); } }catch(e){}
   try{ sessionStorage.setItem("steelUrk.skipHome","1"); }catch(e){}
   location.reload();
 }
@@ -2089,6 +2104,156 @@ async function showHome(){
 }
 /* beim Verlassen der App automatisch sichern */
 document.addEventListener("visibilitychange", () => { if(document.visibilityState==="hidden") bwSaveCurrent(); });
+
+/* ================= Synchronisieren (lokales WLAN) ================= */
+const SB = (window.AndroidApp && window.AndroidApp.syncStart) ? window.AndroidApp : (window.SyncBridge || null);
+const LS_DEV = "steelUrk.devname", LS_MANUAL = "steelUrk.syncManual";
+const SYNC_PORT = 47821;
+let SYNC_INFO = {};      // key host:port -> {name, platform, bewerbe, err, t}
+let SYNC_TIMER = null, SYNC_BUSY = false;
+function devName(){ try{ return localStorage.getItem(LS_DEV) || (SB && SB.syncDefaultName ? SB.syncDefaultName() : "Gerät"); }catch(e){ return "Gerät"; } }
+function manualPeers(){ try{ return JSON.parse(localStorage.getItem(LS_MANUAL)||"[]"); }catch(e){ return []; } }
+function hashStr(s){ let h = 5381; for(let i=0;i<s.length;i++) h = ((h<<5) + h + s.charCodeAt(i)) | 0; return (h>>>0).toString(36) + ":" + s.length; }
+
+/* eigene Stage-Vorlagen, auf die ein Bewerb verweist, mitschicken */
+function referencedStages(data){
+  const ids = new Set(); ((data && data.sbr && data.sbr.stages) || []).forEach(s => { const m = /^my:(.+)$/.exec(s.photo||""); if(m) ids.add(m[1]); });
+  return STAGES.filter(s => ids.has(s.id));
+}
+async function syncPublishOne(id){
+  if(!SB) return;
+  try{
+    const e = BW_LIST.find(x=>x.id===id); const x = await DB.get("kv","bw:"+id); if(!e || !x) return;
+    SB.syncPublishBewerb(id, JSON.stringify({meta:e, data:x.v, stages:referencedStages(x.v)}));
+  }catch(err){ console.warn(err); }
+}
+function syncPublishIndex(){ if(SB) try{ SB.syncPublishIndex(JSON.stringify(BW_LIST.map(e=>({id:e.id, name:e.name, date:e.date, saved:e.saved, starts:e.starts})))); }catch(e){} }
+async function syncPublishAll(){ if(!SB) return; await bwLoadList(); syncPublishIndex(); for(const e of BW_LIST) await syncPublishOne(e.id); }
+
+async function syncInit(){
+  if(!SB) return;
+  try{ SB.syncStart(devName()); }catch(e){ console.warn(e); }
+  try{ await bwSaveCurrent(); }catch(e){}
+  await syncPublishAll();
+}
+
+/* empfangenen Bewerb übernehmen, wenn er neuer ist */
+async function syncImport(p, from){
+  await bwLoadList();
+  const id = p.meta.id, loc = BW_LIST.find(x=>x.id===id);
+  if(loc && (loc.saved||"") >= (p.meta.saved||"")) return false;
+  await DB.put("kv", {k:"bw:"+id, v:p.data});
+  for(const st of (p.stages||[])) if(!STAGES.some(s=>s.id===st.id)){ try{ await DB.put("stages", st); }catch(e){} }
+  STAGES = await DB.all("stages");
+  const meta = Object.assign({}, loc||{}, p.meta);
+  if(loc) Object.assign(loc, meta); else BW_LIST.push(meta);
+  await bwSaveList(); syncPublishIndex(); await syncPublishOne(id);
+  return id === bwCurId() ? "current" : true;
+}
+window.onSyncIncoming = async () => {
+  if(!SB) return;
+  let arr = []; try{ arr = JSON.parse(SB.syncTakeIncoming()||"[]"); }catch(e){}
+  let reloadCur = false;
+  for(const it of arr){ try{ const p = JSON.parse(it.json); const r = await syncImport(p); if(r){ sbToast(`Bewerb „${p.meta.name}“ empfangen`); if(r==="current") reloadCur = true; } }catch(e){ console.warn(e); } }
+  if(reloadCur){ const x = await DB.get("kv","bw:"+bwCurId()); if(x){ sbToast("Aktueller Bewerb wurde aktualisiert"); await bwRestore(x.v, bwCurId()); } }
+  else if(TAB==="sync") syncDraw();
+};
+
+async function peerFetch(host, port, path, opt){
+  const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), (opt && opt.timeout) || 5000);
+  try{ const r = await fetch(`http://${host}:${port}${path}`, Object.assign({signal: ctl.signal}, opt||{})); if(!r.ok) throw new Error("HTTP "+r.status); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+function syncPeerList(){
+  let list = []; try{ list = SB ? JSON.parse(SB.syncPeers()||"[]") : []; }catch(e){}
+  manualPeers().forEach(m => { const [h,p] = m.split(":"); if(!list.some(x=>x.host===h)) list.push({name:"", host:h, port:+(p||SYNC_PORT), manual:true}); });
+  return list;
+}
+async function syncRefresh(){
+  const list = syncPeerList();
+  await Promise.all(list.map(async pr => {
+    const k = pr.host+":"+pr.port;
+    try{ const info = await peerFetch(pr.host, pr.port, "/info", {timeout:4000}); SYNC_INFO[k] = Object.assign({host:pr.host, port:pr.port, manual:pr.manual}, info, {err:null, t:Date.now()}); }
+    catch(e){ SYNC_INFO[k] = Object.assign(SYNC_INFO[k]||{}, {host:pr.host, port:pr.port, name: pr.name || (SYNC_INFO[k]||{}).name || pr.host, manual:pr.manual, err:"nicht erreichbar", t:Date.now()}); }
+  }));
+  Object.keys(SYNC_INFO).forEach(k => { if(!list.some(p=>p.host+":"+p.port===k)) delete SYNC_INFO[k]; });
+  if(TAB==="sync" && !SYNC_BUSY) syncDraw();
+}
+function syncState(l, r){
+  if(l && !r) return {k:"push", t:"nur auf diesem Gerät", c:"#1f6fd0"};
+  if(r && !l) return {k:"pull", t:"nur dort", c:"#1e9e3e"};
+  if((l.saved||"") > (r.saved||"")) return {k:"push", t:"hier neuer", c:"#1f6fd0"};
+  if((r.saved||"") > (l.saved||"")) return {k:"pull", t:"dort neuer", c:"#1e9e3e"};
+  return {k:"same", t:"gleich", c:"#777"};
+}
+async function syncDo(peerKey, ids){
+  const pr = SYNC_INFO[peerKey]; if(!pr || pr.err) return;
+  SYNC_BUSY = true; busy("Synchronisiere mit " + (pr.name||pr.host) + " …");
+  let pulled = 0, pushed = 0, reloadCur = false, fail = [];
+  try{
+    await bwSaveCurrent(); await syncPublishAll();
+    for(const id of ids){
+      const l = BW_LIST.find(x=>x.id===id), r = (pr.bewerbe||[]).find(x=>x.id===id), st = syncState(l, r);
+      try{
+        if(st.k==="pull"){ const p = await peerFetch(pr.host, pr.port, "/bewerb?id="+encodeURIComponent(id), {timeout:30000}); const res = await syncImport(p); if(res){ pulled++; if(res==="current") reloadCur = true; } }
+        else if(st.k==="push"){ const x = await DB.get("kv","bw:"+id);
+          const body = JSON.stringify({meta:l, data:x.v, stages:referencedStages(x.v)});
+          await peerFetch(pr.host, pr.port, "/bewerb?id="+encodeURIComponent(id), {method:"POST", body, headers:{"Content-Type":"text/plain"}, timeout:30000}); pushed++; }
+      }catch(e){ fail.push((l||r||{}).name || id); }
+    }
+  } finally { busy(null); SYNC_BUSY = false; }
+  alert(`Synchronisiert mit ${pr.name||pr.host}:\n${pulled} Bewerb(e) übernommen, ${pushed} gesendet.${fail.length?"\nFehler bei: "+fail.join(", "):""}`);
+  if(reloadCur){ const x = await DB.get("kv","bw:"+bwCurId()); if(x) return bwRestore(x.v, bwCurId()); }
+  syncRefresh();
+}
+
+async function renderSync(p){
+  p.innerHTML = `<div id="syncBox"></div>`;
+  if(SB){ await bwSaveCurrent(); await syncPublishAll(); }
+  syncDraw();
+  clearInterval(SYNC_TIMER); syncRefresh();
+  SYNC_TIMER = setInterval(() => { if(TAB!=="sync"){ clearInterval(SYNC_TIMER); return; } syncRefresh(); }, 4000);
+}
+function syncDraw(){
+  const el = $("#syncBox"); if(!el) return;
+  const fmt = d => d ? new Date(d).toLocaleString("de-AT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "–";
+  let h = `<div class="divhead"><h2>Synchronisieren</h2><span class="pill">Geräte im selben WLAN</span></div>`;
+  if(!SB){
+    h += `<div class="info">Synchronisieren geht nur in der installierten App (Android-Tablet/Handy oder Windows-Programm Steel_RWE.exe), nicht im Browser.</div>`;
+    el.innerHTML = h; return;
+  }
+  const addr = (()=>{ try{ return SB.syncAddress(); }catch(e){ return ""; } })();
+  h += `<div class="sync-me"><div><b>Dieses Gerät</b><label>Name <input class="inp" id="syName" value="${esc(devName())}" style="width:220px"></label>
+      <small>Adresse im WLAN: <b>${esc(addr||"– kein WLAN –")}</b></small></div>
+      <div class="muted" style="max-width:380px">Alle Geräte müssen im selben WLAN (oder Handy-Hotspot) sein und Steel_RWE geöffnet haben. Bei einem Bewerb, der auf beiden Geräten geändert wurde, gewinnt der neuere Stand.</div></div>`;
+  const peers = Object.entries(SYNC_INFO);
+  h += `<h3>Erreichbare Geräte</h3>`;
+  if(!peers.length) h += `<p class="muted">Suche Geräte … Falls ein Gerät nicht erscheint: unten seine Adresse eintragen (steht auf dem anderen Gerät hier im Reiter „Synchronisieren“).</p>`;
+  peers.forEach(([k, pr]) => {
+    const rem = pr.bewerbe || [], ids = [...new Set(BW_LIST.map(x=>x.id).concat(rem.map(x=>x.id)))];
+    h += `<div class="sync-peer${pr.err?" off":""}"><div class="sync-ph"><span class="dot"></span><b>${esc(pr.name||pr.host)}</b> <small>${esc(pr.platform||"")} · ${esc(pr.host)}:${pr.port}${pr.err?" · "+esc(pr.err):""}</small>
+      ${pr.manual?`<button class="btn sm" data-sydel="${esc(pr.host+":"+pr.port)}">entfernen</button>`:""}</div>`;
+    if(!pr.err){
+      h += `<table class="sync-t"><tr><th></th><th>Bewerb</th><th>hier gespeichert</th><th>dort gespeichert</th><th>Status</th></tr>
+        ${ids.map(id => { const l = BW_LIST.find(x=>x.id===id), r = rem.find(x=>x.id===id), st = syncState(l, r);
+          return `<tr><td><input type="checkbox" data-syk="${esc(k)}" value="${esc(id)}"${st.k!=="same"?" checked":""}></td><td><b>${esc((l||r).name)}</b>${id===bwCurId()?' <span class="pill green">aktuell</span>':""}</td>
+            <td>${fmt(l&&l.saved)}</td><td>${fmt(r&&r.saved)}</td><td style="color:${st.c};font-weight:700">${st.t}</td></tr>`; }).join("")}</table>
+        <div class="row"><button class="btn primary" data-sygo="${esc(k)}">🔄 Ausgewählte synchronisieren</button></div>`;
+    }
+    h += `</div>`;
+  });
+  h += `<h3>Gerät per Adresse hinzufügen</h3><div class="row"><input class="inp" id="syAdd" placeholder="z. B. 192.168.1.23:${SYNC_PORT}" style="width:240px"><button class="btn" id="syAddB">＋ Hinzufügen</button><button class="btn" id="syRef">↻ Neu suchen</button></div>`;
+  el.innerHTML = h;
+  $("#syName").onchange = e => { try{ localStorage.setItem(LS_DEV, e.target.value.trim()); }catch(x){} try{ SB.syncStart(devName()); }catch(x){} };
+  $("#syAddB").onclick = () => { const v = $("#syAdd").value.trim(); if(!v) return; const a = v.includes(":") ? v : v+":"+SYNC_PORT; const m = manualPeers(); if(!m.includes(a)) m.push(a);
+    try{ localStorage.setItem(LS_MANUAL, JSON.stringify(m)); }catch(x){} syncRefresh(); };
+  $("#syRef").onclick = () => { try{ SB.syncStart(devName()); }catch(x){} SYNC_INFO = {}; syncDraw(); setTimeout(syncRefresh, 1500); };
+  el.querySelectorAll("[data-sydel]").forEach(b => b.onclick = () => { const m = manualPeers().filter(x=>x!==b.dataset.sydel); try{ localStorage.setItem(LS_MANUAL, JSON.stringify(m)); }catch(x){} delete SYNC_INFO[b.dataset.sydel]; syncDraw(); });
+  el.querySelectorAll("[data-sygo]").forEach(b => b.onclick = () => {
+    const k = b.dataset.sygo, ids = [...el.querySelectorAll(`input[data-syk="${CSS.escape(k)}"]:checked`)].map(i=>i.value);
+    if(!ids.length){ alert("Bitte mindestens einen Bewerb auswählen."); return; }
+    syncDo(k, ids); });
+}
 
 /* ================= Stages ================= */
 const PT = {
@@ -2896,6 +3061,7 @@ $("#btnPrint").onclick = () => openPrint(printContext());
   }catch(e){ console.warn(e); }
   setTimeout(() => { let sk = null; try{ sk = sessionStorage.getItem("steelUrk.skipHome"); sessionStorage.removeItem("steelUrk.skipHome"); }catch(e){} if(!sk) showHome(); }, 60);
   $("#btnHome").onclick = async () => { await bwSaveCurrent(); showHome(); };
+  setTimeout(() => { syncInit(); }, 1500);
   try{
     const saved = JSON.parse(localStorage.getItem(LS_MATCH)||"null");
     if(saved && saved.def && saved.scores){ setMatch(saved, false); return; }
