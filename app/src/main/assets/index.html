@@ -121,7 +121,7 @@ table.ablp td.nxc{font-weight:400;line-height:1.5}tr.gbrow td{color:#d0021b;font
 .abl-leg{margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;font-size:13px}.abl-leg span{border:1px solid #999;padding:2px 8px;border-radius:5px}
 .ablsheet{width:297mm;height:210mm;padding:10mm 12mm;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
 .ablhd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5mm}.ablhd .t{font-size:18pt;font-weight:700}.ablhd .s{font-size:10pt;color:#555}.ablhd img{height:20mm}
-table.ablp{border-collapse:collapse;font-size:12pt;margin:0 0 6mm;width:100%}
+table.ablp{table-layout:fixed;border-collapse:collapse;font-size:12pt;margin:0 0 6mm;width:100%}
 table.ablp th,table.ablp td{border:1px solid #333;padding:1.6mm 2mm;text-align:center}
 table.ablp th{background:#e8e8e8}table.ablp th.tl{text-align:left}table.ablp td.st{text-align:left;font-weight:700;white-space:nowrap}
 .ablsheet .pz{text-align:center;font-style:italic;font-weight:700;margin:-3mm 0 3mm;font-size:11pt}
@@ -146,7 +146,18 @@ table.ablp th{background:#e8e8e8}table.ablp th.tl{text-align:left}table.ablp td.
 .ablprevs{display:flex;flex-wrap:wrap;gap:14px;background:#888;padding:12px;border-radius:10px}
 .ablprev{width:calc(297mm*.62);height:calc(210mm*.62);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.35);background:#fff;cursor:zoom-in;flex:none}
 .ablprev-in{transform:scale(.62);transform-origin:0 0;width:297mm;height:210mm}
+.ablzoom .ablhd img{margin:0;display:block;max-width:none;background:none}.ablzoom .ablsheet{text-align:left}
 .ablzoom .ablprev{width:297mm;height:210mm;margin:0 auto 12px;cursor:default}.ablzoom .ablprev-in{transform:none}
+.gbt{margin-right:14px;padding-right:14px;border-right:2px solid #d0021b}
+table.ablp th.rsv{background:#e8e8e8;color:#000;font-size:12pt}
+table.ablp td.nxr,table.abl td.nxr{background:#e6e6e6;color:#d0021b;font-weight:700;line-height:1.35;vertical-align:middle}
+table.ablp td.nxr{font-size:10.5pt}table.ablp tr{height:9.5mm}table.abl th.rsv{background:#eef1f7;color:#222;font-size:15px}table.abl td.nxr{font-size:13px}
+table.ablp th.gbh{background:#e8e8e8;font-size:12pt}
+table.ablp td.gbc,table.abl td.gbc{background:#e6e6e6;color:#d0021b;font-weight:700;line-height:1.35;vertical-align:middle}
+table.ablp td.gbc{font-size:9.5pt}table.abl td.gbc{font-size:13px}table.abl th.gbh{font-size:12px}table.abl th.gbh input{width:64px}
+.ablsheet .pzb{border:.4mm solid #333;background:#e6e6e6;text-align:center;font-weight:700;font-size:14pt;padding:3mm;margin:0 0 6mm}
+.ablsheet .pzb span{margin-left:6mm}
+.gbp{font-weight:400}
 .hallbox{position:absolute;right:10px;bottom:10px;background:#fff;border:2px solid #1f2a6b;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;gap:10px;align-items:flex-end}
 .hallbox b{color:#1f2a6b;align-self:center}.hallbox label{display:flex;flex-direction:column;gap:2px}.hallbox small{color:#778}
 .hallbox input{width:64px;font-size:16px;padding:4px;border:1px solid #bbc;border-radius:5px}
@@ -1506,7 +1517,7 @@ const tm2m = t => { const m = String(t||"").match(/(\d{1,2})\D?(\d{2})/); return
 const ablNorm = v => { const m = tm2m(v); return m==null ? v : m2tm(m); };
 const m2tm = m => String(Math.floor(m/60)%24).padStart(2,"0") + ":" + String(Math.round(m%60)).padStart(2,"0");
 function ablDefault(){
-  return {v:2, title:"Ablauf Tube Steel", date:"", breaks:[{name:"Mittagspause", start:"12:00", end:"12:30"}],
+  return {v:2, award:"Siegerehrung ca. 16:30", gbPlace:"am Gang vor Anmeldung", title:"Ablauf Tube Steel", date:"", breaks:[{name:"Mittagspause", start:"12:00", end:"12:30"}],
     rows:[["Stage 1","Halle 1"],["Stage 2","Halle 2"],["Stage 3","Halle 5"],["Stage 4","Halle 6"],["Stage 5","Halle 7"]].map(([stage,hall])=>({stage,hall})),
     windows:[["09:00","10:30",1],["10:30","12:00",6],["12:30","14:00",11],["14:00","15:30",16]].map(([start,end,first])=>({start,end,first,slot:15,brief:m2tm(tm2m(start)-10),cells:null,times:null})),
     colors:{}};
@@ -1516,6 +1527,8 @@ function ablMigrate(){
   if((ABL.v||1) < 2){ ABL.v = 2; ABL.colors = {}; ABL.breaks = [{name:"Mittagspause", start:"12:00", end:"12:30"}];
     ABL.windows.forEach(w => { w.slot = 15; w.brief = m2tm(tm2m(w.start)-10); w.times = null; }); ablSave(); }
   ABL.breaks = ABL.breaks || [];
+  if(ABL.award===undefined) ABL.award = "Siegerehrung ca. 16:30";
+  if(ABL.gbPlace===undefined || ABL.gbPlace==="vor Halle 2") ABL.gbPlace = "am Gang vor Anmeldung";
 }
 let ablT = null;
 function ablSave(){ clearTimeout(ablT); ablT = setTimeout(async () => { try{ await DB.put("kv", {k:"abl", v:ABL}); }catch(e){ console.warn(e); } }, 300); }
@@ -1556,8 +1569,23 @@ function ablNext(w){
   const sq = [...new Set(ablCells(n).flat().filter(v=>v!==""))].map(Number).sort((a,b)=>a-b);
   return {brief: n.brief, sq};
 }
-function ablBriefRow(w, cols){ const n = ablNext(w); if(!n) return "";
-  return `<tr class="gbrow"><td colspan="${cols}">${n.brief ? `General Briefing ${esc(n.brief)} – ` : ""}nächste Squads: ${n.sq.map(q=>"Squad "+q).join(", ")}</td></tr>`; }
+function ablSqRange(sq){ if(!sq.length) return "–"; const c = sq.every((q,i)=>!i || q===sq[i-1]+1);
+  return c && sq.length>2 ? `<span style="white-space:nowrap">Squad ${sq[0]}–${sq[sq.length-1]}</span>` : "Squad&nbsp;" + sq.join(", "); }
+
+function ablWinSq(w){ return [...new Set(ablCells(w).flat().filter(v=>v!==""))].map(Number).sort((a,b)=>a-b); }
+function ablIsLast(w){ const ws = ABL.windows.slice().sort((a,b)=>tm2m(a.start)-tm2m(b.start)); return ws[ws.length-1]===w; }
+/* Spalte vor den Squads: General Briefing dieses Zeitfensters */
+function ablGbTh(w, input){ return `<th class="gbh">${input || esc(w.brief || "–")}</th>`; }
+function ablGbTd(w, rows){ return `<td class="gbc" rowspan="${rows}">${w.brief ? `General Briefing${ABL.gbPlace ? `<br><span class="gbp">${esc(ABL.gbPlace)}</span>` : ""}<br><br>für<br>${ablSqRange(ablWinSq(w)).replace("Squad ","Squad<br>").replace("Squad&nbsp;","Squad<br>")}` : ""}</td>`; }
+/* Spalte am Ende: Endzeit, Matchende der Squads (beim letzten Zeitfenster + Siegerehrung) */
+function ablEndTh(w){ return `<th class="rsv">${esc(w.end)}</th>`; }
+function ablEndTd(w, rows){
+  const last = ablIsLast(w);
+  return `<td class="rsv nxr" rowspan="${rows}">Matchende<br><br>für<br>${ablSqRange(ablWinSq(w))}${last && ABL.award ? `<br><br>${esc(ABL.award)}` : ""}</td>`; }
+function ablBriefRow(w, cols){ const n = ablNext(w), rs = ablReserve(w);
+  const tm = rs && rs.min > 0 ? `<span class="gbt">${esc(rs.from)} – ${esc(w.end)}</span>` : "";
+  if(!n) return tm ? `<tr class="gbrow"><td colspan="${cols}">${tm}Reserve · Ende Zeitfenster</td></tr>` : "";
+  return `<tr class="gbrow"><td colspan="${cols}">${tm}${n.brief ? `General Briefing ${esc(n.brief)} – ` : ""}nächste Squads: ${n.sq.map(q=>"Squad "+q).join(", ")}</td></tr>`; }
 function ablEndHead(w, rs){ const n = ablNext(w); return n && n.brief ? `General Briefing<br>${esc(n.brief)}` : n ? `Wechsel` : `Ende${rs?"<br>"+esc(rs.from)+"–"+esc(w.end):""}`; }
 function ablEndCell(w){ const n = ablNext(w); return n ? `<span class="nx">nächste Squads</span>${n.sq.map(q=>"Squad "+q).join("<br>")}` : ""; }
 const sqTxt = v => v==="" ? "–" : "Squad " + v;
@@ -1589,6 +1617,8 @@ function ablDraw(){
   let h = `<div class="divhead"><h2>Ablaufplan</h2><span class="pill">Hallen · Stages · Squads · Zeiten</span></div>
     <div class="row abl-top"><label>Titel <input class="inp" id="aTitle" value="${esc(A.title)}" style="min-width:260px"></label>
       <label>Datum <input class="inp" id="aDate" value="${esc(A.date||"")}" placeholder="z. B. 12.12.2026" style="width:130px"></label>
+      <label>General Briefing Ort <input class="inp" id="aGbP" value="${esc(A.gbPlace||"")}" placeholder="am Gang vor Anmeldung" style="width:190px"></label>
+      <label>Nach dem letzten Zeitfenster <input class="inp" id="aAward" value="${esc(A.award||"")}" placeholder="Siegerehrung ca. 16:30" style="width:210px"></label>
       <button class="btn sm" id="aAddRow">＋ Stage/Halle</button><button class="btn sm" id="aAddWin">＋ Zeitfenster</button><button class="btn sm" id="aAddBrk">＋ Pause</button>
       ${typeof TN!=="undefined" && TN ? `<button class="btn sm" id="aFromTN">Aus Teilnehmerliste erzeugen</button><button class="btn sm" id="aToTN">Zeiten → Squadlisten</button>` : ""}
       <button class="btn sm" id="aReset">Standard</button><button class="btn sm dark" id="aPrint">🖨️ Ablaufplan drucken</button></div>
@@ -1602,7 +1632,6 @@ function ablDraw(){
       return;
     }
     const w = ev.w, wi = ev.i, cells = ablCells(w), times = ablTimes(w), rs = ablReserve(w);
-    h += `<div class="abl-gb">📣 General Briefing ${ti(`data-w="${wi}" data-k="brief"`, w.brief)} <span class="muted">(leer = kein Briefing)</span></div>`;
     h += `<div class="abl-win"><div class="abl-wh"><b>Zeitfenster ${wi+1}</b>
         <label>von ${ti(`data-w="${wi}" data-k="start"`, w.start)}</label>
         <label>bis ${ti(`data-w="${wi}" data-k="end"`, w.end)}</label>
@@ -1610,12 +1639,12 @@ function ablDraw(){
         <label>1. Squad <input type="number" min="1" data-w="${wi}" data-k="first" value="${w.first}" style="width:60px"></label>
         <button class="btn sm" data-wfill="${wi}" title="Rotation neu füllen">↻ Rotation</button>
         <button class="btn sm" data-wdel="${wi}">✕</button></div>
-      <div class="abl-scroll"><table class="abl"><tr><th>Stage</th><th>Halle</th>${times.map((t,c)=>`<th class="tm">${ti(`data-w="${wi}" data-t="${c}"`, t)}</th>`).join("")}</tr>
-      ${A.rows.map((r,ri)=>{ const rc = ablRowColor(r); return `<tr><td class="stc" style="background:${rc||"#fff"}"><input data-r="${ri}" data-k="stage" list="aStL" value="${esc(r.stage)}"></td><td class="stc" style="background:${rc||"#fff"}"><input data-r="${ri}" data-k="hall" list="aHaL" value="${esc(r.hall)}" style="width:80px"></td>
+      <div class="abl-scroll"><table class="abl"><tr><th>Stage</th><th>Halle</th>${ablGbTh(w, `General Briefing<br>${ti(`data-w="${wi}" data-k="brief"`, w.brief)}`)}${times.map((t,c)=>`<th class="tm">${ti(`data-w="${wi}" data-t="${c}"`, t)}</th>`).join("")}${ablEndTh(w)}</tr>
+      ${A.rows.map((r,ri)=>{ const rc = ablRowColor(r); return `<tr><td class="stc" style="background:${rc||"#fff"}"><input data-r="${ri}" data-k="stage" list="aStL" value="${esc(r.stage)}"></td><td class="stc" style="background:${rc||"#fff"}"><input data-r="${ri}" data-k="hall" list="aHaL" value="${esc(r.hall)}" style="width:80px"></td>${ri===0 ? ablGbTd(w, A.rows.length) : ""}
         ${cells[ri].map((v,c)=>{ const on = ABL_SEL && ABL_SEL.w===wi && ABL_SEL.r===ri && ABL_SEL.c===c;
-          return `<td class="sq${on?" on":""}" data-cell="${wi},${ri},${c}" style="background:${ablColor(v)||"#fff"}">${sqTxt(v)}</td>`; }).join("")}
+          return `<td class="sq${on?" on":""}" data-cell="${wi},${ri},${c}" style="background:${ablColor(v)||"#fff"}">${sqTxt(v)}</td>`; }).join("")}${ri===0 ? ablEndTd(w, A.rows.length) : ""}
         ${wi===0?`<td class="rc"><button class="btn sm" data-rup="${ri}">↑</button><button class="btn sm" data-rdel="${ri}">✕</button></td>`:""}</tr>`; }).join("")}
-      ${ablBriefRow(w, times.length+2)}</table></div>${rs && rs.min<0 ? `<p class="muted" style="color:#c8242b">Achtung: Takt × Stages ist länger als das Zeitfenster.</p>` : ""}</div>`;
+      </table></div>${rs && rs.min<0 ? `<p class="muted" style="color:#c8242b">Achtung: Takt × Stages ist länger als das Zeitfenster.</p>` : ""}</div>`;
     if(ABL_SEL && ABL_SEL.w===wi){
       const v = cells[ABL_SEL.r][ABL_SEL.c], r = A.rows[ABL_SEL.r];
       h += `<div class="abl-ed"><b>${esc(r.stage)} · ${esc(r.hall)} · ${esc(times[ABL_SEL.c])}</b>
@@ -1635,6 +1664,8 @@ function ablDraw(){
   const prv = () => { const p = el.querySelector(".ablprevs"); if(p) p.innerHTML = ablPrintHTML(true); };
   $("#aTitle").oninput = e => { A.title = e.target.value; ablSave(); prv(); };
   $("#aDate").oninput = e => { A.date = e.target.value; ablSave(); prv(); };
+  $("#aAward").onchange = e => { A.award = e.target.value; chg(); };
+  $("#aGbP").onchange = e => { A.gbPlace = e.target.value; chg(); };
   el.querySelectorAll("input[data-r]").forEach(i => i.onchange = () => { A.rows[+i.dataset.r][i.dataset.k] = i.value; chg(); });
   el.querySelectorAll("input[data-w][data-k]").forEach(i => i.onchange = () => {
     const w = A.windows[+i.dataset.w], k = i.dataset.k;
@@ -1690,17 +1721,18 @@ function ablDraw(){
   };
 }
 function ablTableHTML(w){
-  const cells = ablCells(w), times = ablTimes(w), rs = ablReserve(w);
-  return `<table class="ablp"><tr><th colspan="2" class="tl">${esc(w.start)} – ${esc(w.end)}</th>${times.map(t=>`<th>${esc(t)}</th>`).join("")}</tr>
-    ${ABL.rows.map((r,ri)=>`<tr><td class="st" style="background:${ablRowColor(r)||"#fff"}">${esc(r.stage)}</td><td class="st" style="background:${ablRowColor(r)||"#fff"}">${esc(r.hall)}</td>${cells[ri].map(v=>`<td style="background:${ablColor(v)||"#fff"}">${v===""?"":"Squad "+v}</td>`).join("")}</tr>`).join("")}${ablBriefRow(w, times.length+2)}</table>`;
+  const cells = ablCells(w), times = ablTimes(w), u = 76/(times.length + 1 + 2/3), cw = u.toFixed(3), gw = (u*2/3).toFixed(3), R = ABL.rows.length;
+  return `<table class="ablp"><colgroup><col style="width:13%"><col style="width:11%"><col style="width:${gw}%">${Array.from({length:times.length+1},()=>`<col style="width:${cw}%">`).join("")}</colgroup>
+    <tr><th colspan="2" class="tl">${esc(w.brief || w.start)} – ${esc(w.end)}</th>${ablGbTh(w)}${times.map(t=>`<th>${esc(t)}</th>`).join("")}${ablEndTh(w)}</tr>
+    ${ABL.rows.map((r,ri)=>`<tr><td class="st" style="background:${ablRowColor(r)||"#fff"}">${esc(r.stage)}</td><td class="st" style="background:${ablRowColor(r)||"#fff"}">${esc(r.hall)}</td>${ri===0 ? ablGbTd(w, R) : ""}${cells[ri].map(v=>`<td style="background:${ablColor(v)||"#fff"}">${v===""?"":"Squad "+v}</td>`).join("")}${ri===0 ? ablEndTd(w, R) : ""}</tr>`).join("")}</table>`;
 }
 function ablPrintHTML(preview){
   const tl = ablTimeline(), blocks = [];
   let cur = [];
   tl.forEach(ev => {
-    if(ev.k==="b"){ cur.push(`<div class="pz">☕ ${esc(ev.b.name)} ${esc(ev.b.start)} – ${esc(ev.b.end)}</div>`); return; }
+    if(ev.k==="b"){ cur.push(`<div class="pzb">${esc(ev.b.name)}<span>${esc(ev.b.start)} – ${esc(ev.b.end)}</span></div>`); return; }
     const w = ev.w;
-    cur.push((w.brief && ev.i===ABL.windows.indexOf(ABL.windows.slice().sort((a,b)=>tm2m(a.start)-tm2m(b.start))[0]) ? `<div class="gb">📣 General Briefing ${esc(w.brief)}</div>` : "") + ablTableHTML(w));
+    cur.push(ablTableHTML(w));
     blocks.push(cur.join("")); cur = [];
   });
   if(cur.length && blocks.length) blocks[blocks.length-1] += cur.join("");
