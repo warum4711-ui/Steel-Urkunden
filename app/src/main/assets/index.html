@@ -168,6 +168,26 @@ table.abl th.gbh,table.abl th.rsv{font-size:11px}
 table.abl th.rc,table.abl td.rc{border:0;background:transparent;padding:0}
 .rb{display:block;width:100%;border:1px solid #bbc;background:#fff;border-radius:4px;font-size:12px;padding:1px 0;margin:1px 0;cursor:pointer}
 table.rmt td,table.rmt th{text-align:center}
+html{color-scheme:light}
+select{color:#111 !important;font-size:16px !important;font-weight:500;background-color:#fff;border:1px solid #8a93a8 !important;border-radius:6px;padding:5px 6px}
+option,optgroup{color:#111;background:#fff;font-size:16px}
+optgroup{font-weight:700;color:#1f2a6b}
+.btn.use{background:#e8f6ec;border-color:#1e9e3e;color:#145c27;font-weight:700}
+.dlg-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{background:#fff;border-radius:12px;padding:16px 18px;width:min(460px,100%);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.dlg h2{margin:0 0 4px;color:#1f2a6b;font-size:20px}.dlg label{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:15px;font-weight:600}
+.dlg input{font-size:17px;padding:8px;border:1px solid #8a93a8;border-radius:6px}.dlg select{font-size:17px !important;padding:8px}
+.sbsheet .ph svg{width:132mm;height:99mm;border:.3mm solid #999;background:#fff}
+#home{position:fixed;inset:0;z-index:250;background:#eef1f7;overflow:auto;display:none}#home.show{display:block}
+.home-in{max-width:900px;margin:0 auto;padding:18px}
+.home-hd{display:flex;gap:14px;align-items:center;margin-bottom:16px}.home-hd img{height:70px}.home-hd h1{margin:0;color:#1f2a6b;font-size:28px}.home-hd p{margin:2px 0 0;color:#556}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.home-big{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:0;border-radius:14px;padding:18px;text-align:left;cursor:pointer;color:#fff;font:inherit;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.home-big span{font-size:30px;line-height:1}.home-big b{font-size:22px}.home-big small{font-size:14px;opacity:.9}
+.home-big.cont{background:#1f2a6b}.home-big.new{background:#1e9e3e}
+.home-list{display:flex;flex-direction:column;gap:8px}
+.home-row{background:#fff;border:1px solid #d5dae6;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.home-row.on{border:2px solid #1e9e3e}.home-row b{font-size:17px}.home-row small{display:block;color:#667;margin-top:2px}
 .hallbox{position:absolute;right:10px;bottom:10px;flex-wrap:wrap;max-width:330px;background:#fff;border:2px solid #1f2a6b;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;gap:10px;align-items:flex-end}
 .hallbox b{color:#1f2a6b;align-self:center}.hallbox label{display:flex;flex-direction:column;gap:2px}.hallbox small{color:#778}
 .hallbox input{width:80px;font-size:16px;padding:4px;border:1px solid #bbc;border-radius:5px}
@@ -307,6 +327,7 @@ table.rmt td,table.rmt th{text-align:center}
 <div class="app-bar">
   <img id="barLogo" alt="">
   <h1>Steel_RWE<small id="barSub">Noch kein Ergebnis geladen</small></h1>
+  <button class="btn ghost" id="btnHome">🏠 Bewerbe</button>
   <button class="btn ghost" id="btnLoad">📂 Ergebnis laden</button>
   <button class="btn primary" id="btnPrint">🖨️ Drucken</button>
 </div>
@@ -1827,11 +1848,24 @@ const sbCol = k => SB_COLORS.find(c=>c.k===k) || SB_COLORS[0];
 function sbFill(t, s){ const c = sbCol(s.color); return String(t).replace(/\{farbe\}/g, c.n).replace(/\{farbig\}/g, c.a); }
 function sbMd(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
 function sbPhotos(){
-  const out = ASSETS.club.map(c => ({id:"club:"+c.n, name:c.name, img:c.img}));
-  STAGES.filter(s => s.kind==="photo").forEach(s => out.push({id:"my:"+s.id, name:s.name+" (eigenes Foto)", img:s.bg}));
+  const out = ASSETS.club.map(c => ({id:"club:"+c.n, name:c.name, img:c.img, grp:"Vereins-Stages"}));
+  STAGES.filter(s => !String(s.id).startsWith("clublayout:")).forEach(s => out.push({id:"my:"+s.id, name:s.name+(s.kind==="photo"?" (eigenes Foto)":" (eigene Stage)"), img:s.kind==="photo"?s.bg:null, grp:"Meine Stages"}));
+  STD.forEach((x,i) => out.push({id:"std:"+i, name:`${x.code} · ${x.name}`, img:null, grp:"SCSA-Standard-Stages"}));
+  NEW_TS.forEach((x,i) => out.push({id:"ts:"+i, name:`${x.code} · ${x.name}`, img:null, grp:"Neue SCSA-Stages"}));
   return out;
 }
+/* Vorlage zu einer Auswahl-ID (club:n, my:id, std:i, ts:i) */
+function sbTemplate(id){
+  const m = /^(club|my|std|ts):(.+)$/.exec(id||""); if(!m) return null;
+  if(m[1]==="club") return clubStage(+m[2]);
+  if(m[1]==="my") return STAGES.find(s=>s.id===m[2]) || null;
+  if(m[1]==="std"){ const x = STD[+m[2]]; return x ? Object.assign({W:20, D:Math.max(25,Math.ceil(Math.max(...x.items.map(i=>i.y))+3)), kind:"room", name:x.code+" · "+x.name}, x) : null; }
+  if(m[1]==="ts"){ const x = NEW_TS[+m[2]]; return x ? tsStage(x) : null; }
+  return null;
+}
 function sbPhoto(s){ const p = sbPhotos().find(x=>x.id===s.photo); return p ? p.img : null; }
+function sbPicHTML(s, cls){ const img = sbPhoto(s); if(img) return `<img src="${img}"${cls?` class="${cls}"`:""}>`;
+  const st = sbTemplate(s.photo); return st ? stageSVGString(st, cls) : ""; }
 function sbAllTexts(sec){
   const set = new Set();
   SB_LIB.filter(x=>x[0]===sec).forEach(x=>set.add(x[1]));
@@ -1895,7 +1929,7 @@ function sbDraw(){
   $("#sbPrint1").onclick = () => printHTML(sbSheetHTML(st));
 }
 function sbSheetHTML(s){
-  const c = sbCol(s.color), img = sbPhoto(s);
+  const c = sbCol(s.color), pic = sbPicHTML(s);
   const list = sec => s.blocks.filter(b=>b.sec===sec).map(b=>`<li>${sbMd(sbFill(b.text,s))}</li>`).join("");
   const warn = s.blocks.filter(b=>b.sec==="warn").map((b,i)=>`<div>${i===0?"<b>ACHTUNG:</b> ":""}${sbMd(sbFill(b.text,s))}</div>`).join("");
   const sec = (k, n) => { const l = list(k); return l ? `<h3>${n}</h3><ul>${l}</ul>` : ""; };
@@ -1905,7 +1939,7 @@ function sbSheetHTML(s){
     <p class="intro">Zusätzlich zu den allgemeinen Regeln bzw. zum General Briefing gilt für diese Stage:</p>
     ${sec("start","Startposition")}${sec("ablauf","Ablauf")}${sec("nach","Nach jedem String")}
     ${warn ? `<div class="warn">${warn}</div>` : ""}${sec("info","Hinweis")}
-    ${img ? `<div class="ph"><img src="${img}"></div>` : ""}
+    ${pic ? `<div class="ph">${pic}</div>` : ""}
     <div class="gs">Gut Schuss!</div></div>`;
 }
 function sbPrintRows(pre){
@@ -1933,13 +1967,14 @@ function sbVariantOptions(st){
   const pics = sbPhotos();
   const same = pics.filter(x => hn && new RegExp("H"+hn+"\\b").test(x.name)), other = pics.filter(x => !same.includes(x));
   const opt = x => `<option value="${esc(x.id)}"${st.photo===x.id?" selected":""}>${esc(x.name)}</option>`;
-  return `<option value="">– kein Foto –</option>${same.length?`<optgroup label="${esc(st.hall)}">${same.map(opt).join("")}</optgroup>`:""}<optgroup label="Alle Aufstellungen">${other.map(opt).join("")}</optgroup>`;
+  const grps = [...new Set(other.map(x=>x.grp))];
+  return `<option value="">– keine Vorlage –</option>${same.length?`<optgroup label="${esc(st.hall)}">${same.map(opt).join("")}</optgroup>`:""}${grps.map(g=>`<optgroup label="${esc(g)}">${other.filter(x=>x.grp===g).map(opt).join("")}</optgroup>`).join("")}`;
 }
 function sbCurHTML(){
   if(!SBR) return "";
   return `<h3>Aktuelle Stages im Bewerb</h3>
     <div class="info">Hier festlegen, welche Aufstellung bei jeder Stage steht. Foto und Zielfarbe gehen automatisch ins Stagebriefing (Reiter „Stagebriefings“). Die Farbe kann abweichen und hier oder im Stagebriefing geändert werden.</div>
-    <div class="st-grid">${SBR.stages.map((s,i)=>{ const m = /^club:(\d+)$/.exec(s.photo||""); const prev = m ? stageSVGString(clubStage(+m[1])) : (sbPhoto(s) ? `<img src="${sbPhoto(s)}" style="width:100%;display:block">` : `<div class="empty" style="margin:0">kein Foto</div>`);
+    <div class="st-grid">${SBR.stages.map((s,i)=>{ const m = /^club:(\d+)$/.exec(s.photo||""); const prev = m ? stageSVGString(clubStage(+m[1])) : (sbPicHTML(s) || `<div class="empty" style="margin:0">keine Vorlage</div>`);
       return `<div class="st-card cur">${prev}<div class="b"><b><span class="sbdot" style="background:${sbCol(s.color).hex}"></span>${esc(s.title)} · ${esc(s.hall)}</b>
         <label class="muted">Aufstellung<br><select class="inp" data-cur="${i}" style="width:100%">${sbVariantOptions(s)}</select></label>
         <label class="muted">Farbe <select class="inp" data-curc="${i}">${SB_COLORS.map(c=>`<option value="${c.k}"${s.color===c.k?" selected":""}>${c.n}</option>`).join("")}</select></label>
@@ -1950,6 +1985,108 @@ function sbCurBind(p){
   p.querySelectorAll("[data-curc]").forEach(x => x.onchange = () => { SBR.stages[+x.dataset.curc].color = x.value; sbSave(); render(); });
   p.querySelectorAll("[data-curb]").forEach(x => x.onclick = () => { SB_OPEN = +x.dataset.curb; setTab("stagebrief"); });
 }
+
+/* „Als Bewerbsstage verwenden“: Vorlage einer Stage + Halle im Bewerb zuordnen */
+function useAsMatchStage(tplId){
+  if(!SBR) return;
+  const tpl = sbTemplate(tplId); if(!tpl) return;
+  const hm = /H(\d+)/.exec(tpl.name||"");
+  const box = document.createElement("div"); box.className = "dlg-bg";
+  box.innerHTML = `<div class="dlg"><h2>Als Bewerbsstage verwenden</h2><p class="muted" style="margin-top:0">${esc(tpl.name)}</p>
+    <label>Welche Stage im Bewerb?<select id="uSt">${SBR.stages.map((s,i)=>`<option value="${i}">${esc(s.title)} · ${esc(s.hall)}</option>`).join("")}<option value="new">＋ neue Stage anlegen</option></select></label>
+    <label>In welcher Halle?<input id="uHa" list="uHaL" value=""><datalist id="uHaL">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="Halle ${n}">`).join("")}</datalist></label>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="uNo">Abbrechen</button><button class="btn primary" id="uOk">Übernehmen</button></div></div>`;
+  document.body.appendChild(box);
+  const selSt = box.querySelector("#uSt"), ha = box.querySelector("#uHa");
+  const preset = () => { const s = SBR.stages[+selSt.value]; ha.value = hm ? "Halle "+hm[1] : (s ? s.hall : ""); };
+  if(hm){ const i = SBR.stages.findIndex(s => s.hall==="Halle "+hm[1]); if(i>=0) selSt.value = String(i); }
+  preset(); selSt.onchange = preset;
+  box.querySelector("#uNo").onclick = () => box.remove();
+  box.querySelector("#uOk").onclick = () => {
+    let st;
+    if(selSt.value==="new"){ const n = SBR.stages.length+1; st = {id:uid(), n, title:"Stage "+n, hall:"", color:"bunt", photo:"", blocks:[{sec:"start",text:SB_LIB[4][1]},{sec:"start",text:SB_LIB[5][1]},{sec:"nach",text:SB_LIB[17][1]},{sec:"warn",text:SB_LIB[20][1]}]}; sbAddAll(st.blocks); SBR.stages.push(st); }
+    else st = SBR.stages[+selSt.value];
+    sbSetPhoto(st, tplId); if(ha.value.trim()) st.hall = ha.value.trim();
+    sbSave(); box.remove(); sbToast(`${st.title} · ${st.hall}: ${tpl.name}`); render();
+  };
+}
+
+/* ================= Hauptseite: Neuer Bewerb / gespeicherte Bewerbe ================= */
+const LS_CUR = "steelUrk.bewerb.cur";
+let BW_LIST = [];   // [{id, name, date, saved, starts}]
+function bwCurId(){ try{ return localStorage.getItem(LS_CUR); }catch(e){ return null; } }
+function bwSetCur(id){ try{ localStorage.setItem(LS_CUR, id); }catch(e){} }
+function bwAutoName(){ return M ? `${M.def.match_name||(M.meta.nr+" Steel Bewerb")} ${M.meta.date||""}`.replace(/\s+/g," ").trim() : "Bewerb " + new Date().toLocaleDateString("de-AT"); }
+async function bwLoadList(){ try{ const x = await DB.get("kv","bewerbe"); BW_LIST = x ? x.v : []; }catch(e){ BW_LIST = []; } }
+async function bwSaveList(){ try{ await DB.put("kv", {k:"bewerbe", v:BW_LIST}); }catch(e){ console.warn(e); } }
+function bwSnapshot(){ return {match: M ? JSON.parse(JSON.stringify(M)) : null, tn: TN, abl: ABL, sbr: SBR}; }
+/* aktuellen Stand im gespeicherten Bewerb ablegen */
+async function bwSaveCurrent(){
+  await bwLoadList();
+  let id = bwCurId(), e = BW_LIST.find(x=>x.id===id);
+  if(!e){ id = uid(); e = {id, name: bwAutoName(), date: M ? M.meta.date : ""}; BW_LIST.push(e); bwSetCur(id); }
+  if(M){ e.date = M.meta.date || e.date; if(!e.renamed) e.name = bwAutoName(); }
+  e.saved = new Date().toISOString(); e.starts = R && R.combined ? R.combined.length : (TN && TN.rows ? TN.rows.length : 0);
+  try{ await DB.put("kv", {k:"bw:"+id, v:bwSnapshot()}); }catch(err){ alert("Speichern fehlgeschlagen: " + err.message); return; }
+  await bwSaveList();
+}
+/* gespeicherten Stand in die Arbeitsdaten schreiben und neu starten */
+async function bwRestore(data, id){
+  try{
+    if(data.match) localStorage.setItem(LS_MATCH, JSON.stringify(data.match)); else localStorage.removeItem(LS_MATCH);
+    await DB.put("kv", {k:"tn", v:data.tn||null});
+    if(data.abl) await DB.put("kv", {k:"abl", v:data.abl});
+    if(data.sbr) await DB.put("kv", {k:"sbr", v:data.sbr});
+  }catch(e){ alert("Laden fehlgeschlagen: " + e.message); return; }
+  bwSetCur(id);
+  try{ sessionStorage.setItem("steelUrk.skipHome","1"); }catch(e){}
+  location.reload();
+}
+async function showHome(){
+  await bwLoadList();
+  const cur = bwCurId(), curE = BW_LIST.find(x=>x.id===cur);
+  let el = $("#home"); if(!el){ el = document.createElement("div"); el.id = "home"; document.body.appendChild(el); }
+  const list = BW_LIST.slice().sort((a,b)=>(b.saved||"").localeCompare(a.saved||""));
+  const fmt = d => d ? new Date(d).toLocaleString("de-AT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+  el.innerHTML = `<div class="home-in">
+    <div class="home-hd"><img src="${ASSETS.logo}" alt=""><div><h1>Steel_RWE</h1><p>SSV Kellerberg · Steel-Challenge-Bewerbe</p></div></div>
+    <div class="home-grid">
+      <button class="home-big cont" id="hCont"><span>▶</span><b>Weiter</b><small>${esc(curE ? curE.name : (M ? bwAutoName() : "aktueller Stand"))}</small></button>
+      <button class="home-big new" id="hNew"><span>＋</span><b>Neuer Bewerb</b><small>leer beginnen – Stages, Briefings und Ablauf-Vorlage bleiben</small></button>
+    </div>
+    <h2>Gespeicherte Bewerbe</h2>
+    ${list.length ? `<div class="home-list">${list.map(e=>`<div class="home-row${e.id===cur?" on":""}"><div><b>${esc(e.name)}</b><small>${e.date?esc(e.date)+" · ":""}${e.starts?e.starts+" Starts · ":""}gespeichert ${esc(fmt(e.saved))}${e.id===cur?" · <span class='pill green'>aktuell</span>":""}</small></div>
+      <div class="row"><button class="btn sm dark" data-hopen="${e.id}">Öffnen</button><button class="btn sm" data-hren="${e.id}">Umbenennen</button>${e.id===cur?"":`<button class="btn sm" data-hdel="${e.id}">Löschen</button>`}</div></div>`).join("")}</div>`
+      : `<p class="muted">Noch keine gespeicherten Bewerbe. Der aktuelle Bewerb wird automatisch gespeichert, sobald du ihn verlässt.</p>`}
+    <p class="muted" style="margin-top:14px">Gespeichert werden je Bewerb: Ergebnis, Teilnehmer, Ablaufplan und Stagebriefings (mit den gewählten Stages). Regeln, Dokumente, eigene Stage-Vorlagen und Einstellungen gelten für alle Bewerbe.</p>
+  </div>`;
+  el.classList.add("show");
+  $("#hCont").onclick = () => el.classList.remove("show");
+  $("#hNew").onclick = async () => {
+    const name = prompt("Name des neuen Bewerbs:", "Steel Bewerb " + new Date().toLocaleDateString("de-AT")); if(name===null) return;
+    await bwSaveCurrent();
+    const id = uid(); await bwLoadList();
+    BW_LIST.push({id, name: name || "Neuer Bewerb", renamed: !!name, date:"", saved: new Date().toISOString(), starts:0}); await bwSaveList();
+    const data = {match:null, tn:null, abl: ABL, sbr: SBR};
+    await DB.put("kv", {k:"bw:"+id, v:data});
+    await bwRestore(data, id);
+  };
+  el.querySelectorAll("[data-hopen]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.hopen;
+    if(id===cur){ el.classList.remove("show"); return; }
+    await bwSaveCurrent();
+    const x = await DB.get("kv", "bw:"+id); if(!x){ alert("Daten dieses Bewerbs nicht gefunden."); return; }
+    await bwRestore(x.v, id);
+  });
+  el.querySelectorAll("[data-hren]").forEach(b => b.onclick = async () => {
+    const e = BW_LIST.find(x=>x.id===b.dataset.hren); const n = prompt("Neuer Name:", e.name); if(!n) return;
+    e.name = n; e.renamed = true; await bwSaveList(); showHome(); });
+  el.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => {
+    const e = BW_LIST.find(x=>x.id===b.dataset.hdel); if(!confirm(`Bewerb „${e.name}“ endgültig löschen?`)) return;
+    BW_LIST = BW_LIST.filter(x=>x!==e); await bwSaveList(); try{ await DB.del("kv", "bw:"+e.id); }catch(err){} showHome(); });
+}
+/* beim Verlassen der App automatisch sichern */
+document.addEventListener("visibilitychange", () => { if(document.visibilityState==="hidden") bwSaveCurrent(); });
 
 /* ================= Stages ================= */
 const PT = {
@@ -2218,24 +2355,24 @@ function renderStages(p){
   const MY = STAGES.filter(st => !String(st.id).startsWith("clublayout:"));
   h += MY.length ? `<div class="st-grid">${MY.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","de",{numeric:true})).map(st => `<div class="st-card">${stageSVGString(st)}<div class="b"><b>${esc(st.name)}</b>
       <small>${st.kind==="photo" ? (calibH(st)?"Foto, bemaßt":"Foto") : `Draufsicht ${MM(st.W)} × ${MM(st.D)} mm`} · ${plates(st).length} Ziele</small>
-      <div class="row"><button class="btn sm dark" data-open="${st.id}">Öffnen</button><button class="btn sm" data-copy="${st.id}">Kopie</button><button class="btn sm" data-del="${st.id}">Löschen</button></div></div></div>`).join("")}</div>`
+      <div class="row"><button class="btn sm use" data-use="my:${st.id}">🏁 Als Bewerbsstage</button><button class="btn sm dark" data-open="${st.id}">Öffnen</button><button class="btn sm" data-copy="${st.id}">Kopie</button><button class="btn sm" data-del="${st.id}">Löschen</button></div></div></div>`).join("")}</div>`
     : `<p class="muted">Noch keine eigenen Stages. Lege eine neue an oder öffne eine Standard-Stage als Vorlage.</p>`;
   h += `<h3>Vereins-Stages (SSV Kellerberg)</h3>
     <div class="info">Eure Aufstellungen aus den Fotos – sortiert nach Halle (die Halle bestimmt die Stage, je Halle mehrere Varianten; die Zielfarben können je Variante verschieden sein) – die Ziele sind markiert. „📐 Layout mit Maßen“ zeigt die Halle von oben mit allen Zielen und Entfernungen (aus dem Foto geschätzt, korrigierbar und speicherbar). „Als Vorlage öffnen“ legt eine bearbeitbare Kopie des Fotos an.</div>
     <div class="st-grid">${ASSETS.club.map(c => { const st = clubStage(c.n); return `<div class="st-card">${stageSVGString(st)}<div class="b"><b>${esc(st.name)}</b><small>${plates(st).length} Ziele${st.notes?" · "+esc(st.notes):""}</small>
-      <div class="row"><button class="btn sm dark" data-clubl="${c.n}">📐 Layout mit Maßen${STAGES.some(s=>s.id==="clublayout:"+c.n)?" ✓":""}</button><button class="btn sm" data-club="${c.n}">Als Vorlage öffnen</button><button class="btn sm" data-clubp="${c.n}">🖨️ Drucken</button></div></div></div>`; }).join("")}</div>`;
+      <div class="row"><button class="btn sm use" data-use="club:${c.n}">🏁 Als Bewerbsstage</button><button class="btn sm dark" data-clubl="${c.n}">📐 Layout mit Maßen${STAGES.some(s=>s.id==="clublayout:"+c.n)?" ✓":""}</button><button class="btn sm" data-club="${c.n}">Als Vorlage öffnen</button><button class="btn sm" data-clubp="${c.n}">🖨️ Drucken</button></div></div></div>`; }).join("")}</div>`;
   const haveScsa = !!ruleFile("scsa");
   h += `<h3>Standard-Stages (SCSA)</h3>
     <div class="info">Die 8 offiziellen Steel-Challenge-Stages mit den Maßen aus den offiziellen SCSA-Diagrammen (Ausgabe September 2026) – Entfernungen ab Vorderkante der Box.
     „Offizielles Diagramm“ zeigt die Originalseite aus dem SCSA-Regelwerk${haveScsa?"":" (dafür im Reiter „Regeln“ das SCSA-Regelwerk einmal laden)"}.</div>
     <div class="st-grid">${STD.map((st,i) => `<div class="st-card">${stageSVGString(Object.assign({W:20,D:Math.max(25,Math.ceil(Math.max(...st.items.map(x=>x.y))+3))}, st))}<div class="b"><b>${esc(st.code)} · ${esc(st.name)}</b><small>${esc(st.facts)}</small>
-      <div class="row"><button class="btn sm dark" data-std="${i}">Als Vorlage öffnen</button><button class="btn sm" data-off="${i}">Offizielles Diagramm</button></div></div></div>`).join("")}</div>`;
+      <div class="row"><button class="btn sm use" data-use="std:${i}">🏁 Als Bewerbsstage</button><button class="btn sm dark" data-std="${i}">Als Vorlage öffnen</button><button class="btn sm" data-off="${i}">Offizielles Diagramm</button></div></div></div>`).join("")}</div>`;
   const haveNew = !!ruleFile("scsa_new");
   h += `<h3>Neue SCSA-Stages TS-001 … TS-008 (ab 2027)</h3>
     <div class="info">Die SCSA hat 8 neue Stages vorgestellt – zwei davon provisorisch (gültig ab 1.1.2027), die übrigen Kandidaten. Bei mehreren ist die Box 4′×4′ (1219 mm).
     Maße aus den offiziellen Diagrammen (Jan 2026 Rev. 3), Entfernungen ab Startlinie. „Offizielles Diagramm“ zeigt die Originalseite${haveNew?"":" (dafür im Reiter „Regeln“ „SCSA – Neue Stages“ einmal laden)"}.</div>
     <div class="st-grid">${NEW_TS.map((t,i)=>{ const st = tsStage(t); return `<div class="st-card">${stageSVGString(st)}<div class="b"><b>${esc(t.code)} · ${esc(t.name)}</b> <span class="pill">${esc(t.st)}</span><small>${esc(t.facts)}</small>
-      <div class="row"><button class="btn sm dark" data-tsv="${i}">Als Vorlage öffnen</button><button class="btn sm" data-ts="${i}">Offizielles Diagramm</button></div></div></div>`; }).join("")}</div>`;
+      <div class="row"><button class="btn sm use" data-use="ts:${i}">🏁 Als Bewerbsstage</button><button class="btn sm dark" data-tsv="${i}">Als Vorlage öffnen</button><button class="btn sm" data-ts="${i}">Offizielles Diagramm</button></div></div></div>`; }).join("")}</div>`;
   p.innerHTML = h;
   // Großansicht mit Zoom: Vorschau antippen
   const ZST = MY.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","de",{numeric:true}))
@@ -2244,6 +2381,7 @@ function renderStages(p){
     .concat(NEW_TS.map(tsStage));
   p.querySelectorAll(".st-card:not(.cur) > svg").forEach((sv, i) => { const st = ZST[i]; if(st) sv.onclick = () => openSvgViewer(st.name, stageSVGString(st)); });
   sbCurBind(p);
+  p.querySelectorAll("[data-use]").forEach(b => b.onclick = () => useAsMatchStage(b.dataset.use));
   p.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => showOfficialDiagram(Object.assign({page:+b.dataset.ts+1}, NEW_TS[+b.dataset.ts]), "scsa_new"));
   p.querySelectorAll("[data-tsv]").forEach(b => b.onclick = () => { const st = tsStage(NEW_TS[+b.dataset.tsv]); st.id = uid(); const t = NEW_TS[+b.dataset.tsv]; st.name = `${t.name} (${t.code})`; delete st.ts; openEditor(st, true); });
   $("#sNew").onclick = () => {
@@ -2754,6 +2892,8 @@ $("#btnPrint").onclick = () => openPrint(printContext());
     await ablLoad(); await sbLoad();
     const lc = await DB.get("kv", "logoCustom"); if(lc) LOGO_CUSTOM = lc.v;
   }catch(e){ console.warn(e); }
+  setTimeout(() => { let sk = null; try{ sk = sessionStorage.getItem("steelUrk.skipHome"); sessionStorage.removeItem("steelUrk.skipHome"); }catch(e){} if(!sk) showHome(); }, 60);
+  $("#btnHome").onclick = async () => { await bwSaveCurrent(); showHome(); };
   try{
     const saved = JSON.parse(localStorage.getItem(LS_MATCH)||"null");
     if(saved && saved.def && saved.scores){ setMatch(saved, false); return; }
