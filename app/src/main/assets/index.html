@@ -93,6 +93,7 @@ table.abl th,table.abl td{border:1px solid #9aa;padding:4px 6px;text-align:cente
 table.abl th{background:#eef1f7}
 table.abl th.tm input{width:92px;font-size:14px;border:0;background:transparent;text-align:center}
 table.abl td input{font-size:15px;padding:3px;border:1px solid #ccd;border-radius:4px;width:150px}
+table.abl td.stc input{background:rgba(255,255,255,.55)}
 table.abl td.sq{min-width:62px;cursor:pointer;font-weight:600}
 table.abl td.sq.on{outline:3px solid #c8242b;outline-offset:-3px}
 table.abl td.rc{border:0;white-space:nowrap}
@@ -1533,6 +1534,13 @@ function ablTimeline(){
   ABL.breaks.forEach((b,i) => ev.push({k:"b", t:tm2m(b.start)||0, b, i}));
   return ev.sort((a,b) => a.t-b.t || (a.k==="b" ? -1 : 1));
 }
+/* Farbe der Stage – aus „Aktuelle Stages im Bewerb“ bzw. Stagebriefing (gleicher Stage-Name) */
+function ablRowColor(r){
+  if(typeof SBR==="undefined" || !SBR) return "";
+  const k = String(r.stage||"").trim().toLowerCase(), m = /stage\s*(\d+)/.exec(k);
+  const s = SBR.stages.find(x => x.title.trim().toLowerCase()===k) || (m && SBR.stages.find(x => (/stage\s*(\d+)/i.exec(x.title)||[])[1]===m[1]));
+  return s ? sbCol(s.color).hex : "";
+}
 const sqTxt = v => v==="" ? "–" : "Squad " + v;
 function ablColor(sq){ return (sq!=="" && ABL.colors[sq]) || ""; }
 function ablMaxSquad(){
@@ -1565,7 +1573,7 @@ function ablDraw(){
       <button class="btn sm" id="aAddRow">＋ Stage/Halle</button><button class="btn sm" id="aAddWin">＋ Zeitfenster</button><button class="btn sm" id="aAddBrk">＋ Pause</button>
       ${typeof TN!=="undefined" && TN ? `<button class="btn sm" id="aFromTN">Aus Teilnehmerliste erzeugen</button><button class="btn sm" id="aToTN">Zeiten → Squadlisten</button>` : ""}
       <button class="btn sm" id="aReset">Standard</button><button class="btn sm dark" id="aPrint">🖨️ Ablaufplan drucken</button></div>
-    <p class="muted" style="margin:4px 0 10px">Feld antippen → Squad wählen. Farben je Squad ganz unten wählen (oder beim angetippten Feld). Takt je Squad und Stage: 15 min – am Ende jedes Zeitfensters bleibt eine Reserve. Uhrzeiten sind überschreibbar. Wird automatisch gespeichert.</p>
+    <p class="muted" style="margin:4px 0 10px">Feld antippen → Squad wählen. Farben je Squad ganz unten wählen (oder beim angetippten Feld). Takt je Squad und Stage: 15 min – am Ende jedes Zeitfensters bleibt eine Reserve. Uhrzeiten, Stages und Hallen sind in jedem Zeitfenster änderbar (gilt für alle Zeitfenster). Stage und Halle haben die Farbe der Stage aus „Aktuelle Stages im Bewerb“. Wird automatisch gespeichert.</p>
     <datalist id="aStL">${ablStageNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
     <datalist id="aHaL">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="Halle ${n}">`).join("")}</datalist>`;
   ablTimeline().forEach(ev => {
@@ -1584,11 +1592,11 @@ function ablDraw(){
         <button class="btn sm" data-wfill="${wi}" title="Rotation neu füllen">↻ Rotation</button>
         <button class="btn sm" data-wdel="${wi}">✕</button></div>
       <div class="abl-scroll"><table class="abl"><tr><th>Stage</th><th>Halle</th>${times.map((t,c)=>`<th class="tm">${ti(`data-w="${wi}" data-t="${c}"`, t)}</th>`).join("")}${rs?`<th class="rsv">Reserve<br>${esc(rs.from)}–${esc(w.end)}</th>`:""}</tr>
-      ${A.rows.map((r,ri)=>`<tr><td>${wi===0?`<input data-r="${ri}" data-k="stage" list="aStL" value="${esc(r.stage)}">`:esc(r.stage)}</td><td>${wi===0?`<input data-r="${ri}" data-k="hall" list="aHaL" value="${esc(r.hall)}" style="width:80px">`:esc(r.hall)}</td>
+      ${A.rows.map((r,ri)=>{ const rc = ablRowColor(r); return `<tr><td class="stc" style="background:${rc||"#fff"}"><input data-r="${ri}" data-k="stage" list="aStL" value="${esc(r.stage)}"></td><td class="stc" style="background:${rc||"#fff"}"><input data-r="${ri}" data-k="hall" list="aHaL" value="${esc(r.hall)}" style="width:80px"></td>
         ${cells[ri].map((v,c)=>{ const on = ABL_SEL && ABL_SEL.w===wi && ABL_SEL.r===ri && ABL_SEL.c===c;
           return `<td class="sq${on?" on":""}" data-cell="${wi},${ri},${c}" style="background:${ablColor(v)||"#fff"}">${sqTxt(v)}</td>`; }).join("")}
         ${rs?`<td class="rsv"></td>`:""}
-        ${wi===0?`<td class="rc"><button class="btn sm" data-rup="${ri}">↑</button><button class="btn sm" data-rdel="${ri}">✕</button></td>`:""}</tr>`).join("")}
+        ${wi===0?`<td class="rc"><button class="btn sm" data-rup="${ri}">↑</button><button class="btn sm" data-rdel="${ri}">✕</button></td>`:""}</tr>`; }).join("")}
       </table></div>${rs && rs.min<0 ? `<p class="muted" style="color:#c8242b">Achtung: Takt × Stages ist länger als das Zeitfenster.</p>` : ""}</div>`;
     if(ABL_SEL && ABL_SEL.w===wi){
       const v = cells[ABL_SEL.r][ABL_SEL.c], r = A.rows[ABL_SEL.r];
@@ -1663,7 +1671,7 @@ function ablDraw(){
 function ablTableHTML(w){
   const cells = ablCells(w), times = ablTimes(w), rs = ablReserve(w);
   return `<table class="ablp"><tr><th colspan="2" class="tl">${esc(w.start)} – ${esc(w.end)}</th>${times.map(t=>`<th>${esc(t)}</th>`).join("")}${rs?`<th class="rsv">Reserve<br>${esc(rs.from)}</th>`:""}</tr>
-    ${ABL.rows.map((r,ri)=>`<tr><td class="st">${esc(r.stage)}</td><td class="st">${esc(r.hall)}</td>${cells[ri].map(v=>`<td style="background:${ablColor(v)||"#fff"}">${v===""?"":"Squad "+v}</td>`).join("")}${rs?`<td class="rsv"></td>`:""}</tr>`).join("")}</table>`;
+    ${ABL.rows.map((r,ri)=>`<tr><td class="st" style="background:${ablRowColor(r)||"#fff"}">${esc(r.stage)}</td><td class="st" style="background:${ablRowColor(r)||"#fff"}">${esc(r.hall)}</td>${cells[ri].map(v=>`<td style="background:${ablColor(v)||"#fff"}">${v===""?"":"Squad "+v}</td>`).join("")}${rs?`<td class="rsv"></td>`:""}</tr>`).join("")}</table>`;
 }
 function ablPrintHTML(){
   const tl = ablTimeline(), blocks = [];
