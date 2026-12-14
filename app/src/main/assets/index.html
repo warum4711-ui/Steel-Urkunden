@@ -1771,7 +1771,7 @@ function sbDraw(){
       <div class="sb-head"><label>Titel <input class="inp" data-sf="title" value="${esc(st.title)}"></label>
         <label>Halle <input class="inp" data-sf="hall" value="${esc(st.hall)}" style="width:110px"></label>
         <label>Farbe <select class="inp" data-sf="color">${SB_COLORS.map(c=>`<option value="${c.k}"${st.color===c.k?" selected":""}>${c.n}</option>`).join("")}</select></label>
-        <label>Foto <select class="inp" data-sf="photo"><option value="">– kein Foto –</option>${pics.map(x=>`<option value="${esc(x.id)}"${st.photo===x.id?" selected":""}>${esc(x.name)}</option>`).join("")}</select></label></div>
+        <label>Aufstellung / Foto <select class="inp" data-sf="photo">${sbVariantOptions(st)}</select></label></div>
       <p class="muted">Platzhalter in Texten: <b>{farbe}</b> = ${esc(sbCol(st.color).n)}, <b>{farbig}</b> = „${esc(sbCol(st.color).a)}“ (z. B. „die vier {farbig} Ziele“). <b>**fett**</b> für Fettdruck.</p>`;
     SB_SECS.forEach(([sec, name]) => {
       h += `<div class="sb-sec"><b>${name}</b>`;
@@ -1790,7 +1790,7 @@ function sbDraw(){
   $("#sbReset").onclick = () => { if(!confirm("Alle Stagebriefings auf den Standard zurücksetzen? Eigene Änderungen gehen verloren.")) return; const lib = SBR.lib; SBR = sbDefault(); SBR.lib = lib; SB_OPEN = 0; chg(); };
   $("#sbPrintAll").onclick = () => printHTML(SBR.stages.map(sbSheetHTML).join(""));
   if(!st) return;
-  el.querySelectorAll("[data-sf]").forEach(i => i.onchange = () => { st[i.dataset.sf] = i.value; chg(); });
+  el.querySelectorAll("[data-sf]").forEach(i => i.onchange = () => { if(i.dataset.sf==="photo") sbSetPhoto(st, i.value); else st[i.dataset.sf] = i.value; chg(); });
   el.querySelectorAll("[data-sf=title],[data-sf=hall]").forEach(i => i.oninput = () => { st[i.dataset.sf] = i.value; chg(false); });
   el.querySelectorAll("[data-bt]").forEach(i => i.oninput = () => { st.blocks[+i.dataset.bt].text = i.value; chg(false); });
   el.querySelectorAll("[data-bd]").forEach(b => b.onclick = () => { st.blocks.splice(+b.dataset.bd,1); chg(); });
@@ -1834,6 +1834,37 @@ function sbPrintBuild(){
 function sbToast(t){ try{ if(window.AndroidApp && AndroidApp.toast){ AndroidApp.toast(t); return; } }catch(e){}
   const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(()=>d.remove(), 1800); }
 
+/* Aktuelle Stages des Bewerbs: welche Aufstellung steht bei welcher Stage → Foto + Farbe fürs Stagebriefing */
+function sbSetPhoto(st, id){
+  st.photo = id;
+  const m = /^club:(\d+)$/.exec(id||"");
+  if(m){ const n = +m[1], d = CLUB_DEF[n], a = ASSETS.club.find(c=>c.n===n);
+    if(d && d.ck) st.color = d.ck;
+    const h = a && /H(\d+)/.exec(a.name); if(h) st.hall = "Halle " + h[1]; }
+}
+function sbVariantOptions(st){
+  const hn = (/(\d+)/.exec(st.hall||"")||[])[1];
+  const pics = sbPhotos();
+  const same = pics.filter(x => hn && new RegExp("H"+hn+"\\b").test(x.name)), other = pics.filter(x => !same.includes(x));
+  const opt = x => `<option value="${esc(x.id)}"${st.photo===x.id?" selected":""}>${esc(x.name)}</option>`;
+  return `<option value="">– kein Foto –</option>${same.length?`<optgroup label="${esc(st.hall)}">${same.map(opt).join("")}</optgroup>`:""}<optgroup label="Alle Aufstellungen">${other.map(opt).join("")}</optgroup>`;
+}
+function sbCurHTML(){
+  if(!SBR) return "";
+  return `<h3>Aktuelle Stages im Bewerb</h3>
+    <div class="info">Hier festlegen, welche Aufstellung bei jeder Stage steht. Foto und Zielfarbe gehen automatisch ins Stagebriefing (Reiter „Stagebriefings“). Die Farbe kann abweichen und hier oder im Stagebriefing geändert werden.</div>
+    <div class="st-grid">${SBR.stages.map((s,i)=>{ const m = /^club:(\d+)$/.exec(s.photo||""); const prev = m ? stageSVGString(clubStage(+m[1])) : (sbPhoto(s) ? `<img src="${sbPhoto(s)}" style="width:100%;display:block">` : `<div class="empty" style="margin:0">kein Foto</div>`);
+      return `<div class="st-card cur">${prev}<div class="b"><b><span class="sbdot" style="background:${sbCol(s.color).hex}"></span>${esc(s.title)} · ${esc(s.hall)}</b>
+        <label class="muted">Aufstellung<br><select class="inp" data-cur="${i}" style="width:100%">${sbVariantOptions(s)}</select></label>
+        <label class="muted">Farbe <select class="inp" data-curc="${i}">${SB_COLORS.map(c=>`<option value="${c.k}"${s.color===c.k?" selected":""}>${c.n}</option>`).join("")}</select></label>
+        <div class="row"><button class="btn sm" data-curb="${i}">Stagebriefing öffnen</button></div></div></div>`; }).join("")}</div>`;
+}
+function sbCurBind(p){
+  p.querySelectorAll("[data-cur]").forEach(x => x.onchange = () => { sbSetPhoto(SBR.stages[+x.dataset.cur], x.value); sbSave(); render(); });
+  p.querySelectorAll("[data-curc]").forEach(x => x.onchange = () => { SBR.stages[+x.dataset.curc].color = x.value; sbSave(); render(); });
+  p.querySelectorAll("[data-curb]").forEach(x => x.onclick = () => { SB_OPEN = +x.dataset.curb; setTab("stagebrief"); });
+}
+
 /* ================= Stages ================= */
 const PT = {
   box:  {name:"Schützenbox"},
@@ -1849,22 +1880,22 @@ function T(type, cx, cy, s, fx, fy, col, stop){
   return {id:uid(), type, x:cx, y:fy, s, h:Math.max(0, Math.round(fy - cy - half)), col, stop:!!stop};
 }
 const CLUB_DEF = {
-  1: {col:"#f5e400", cam:{yh:490, berm:680}, items:()=>[T("r10",446,502,34,446,736), T("rect",722,483,28,722,738), T("r12",902,504,50,902,755,null,true), T("tri",1009,478,42,1009,740), T("r10",1111,484,34,1111,690)]},
-  2: {col:"#e6e6e6", cam:{yh:430, berm:650}, items:()=>[709,768,826,952,1009].map((x,i)=>T("r8",x,437,34,x,695,null,i===2)), note:"Fallplattenständer (Plate Rack) mit 5 Platten, rote Platte = Stop-Plate."},
-  3: {col:"#ff2bb4", cam:{yh:395, berm:590}, items:()=>[T("r10",647,403,36,647,612), T("tri",629,510,26,629,637), T("r10",760,418,30,760,662,null,true), T("r10",861,394,34,861,688), T("r10",1100,424,38,1100,600)], note:"Zwei Ziele hinter bzw. vor der fahrbaren Barrikade."},
-  4: {col:"#66e000", cam:{yh:480, berm:650}, items:()=>[T("rect",470,494,20,470,655), T("r10",575,488,34,575,662), T("tri",695,588,28,695,690), T("r8",800,523,18,800,650,null,true), T("r10",993,490,34,993,660)], note:"Stop-Plate hängend am Gestell, Dreieck vor der Barrikade."},
-  5: {col:"#7bb8f2", cam:{yh:455, berm:610}, items:()=>[T("r10",413,544,28,413,680), T("r10",681,463,32,681,500), T("r12",880,440,32,880,735,null,true), T("r10",1069,470,28,1069,500), T("rect",1265,535,26,1265,655)], note:"Zwei hängende Ziele am Kugelfang, Stop-Plate hinter der mittleren Barrikade."},
+  1: {ck:"gelb", col:"#f5e400", cam:{yh:490, berm:680}, items:()=>[T("r10",446,502,34,446,736), T("rect",722,483,28,722,738), T("r12",902,504,50,902,755,null,true), T("tri",1009,478,42,1009,740), T("r10",1111,484,34,1111,690)]},
+  2: {ck:"weiss", col:"#e6e6e6", cam:{yh:430, berm:650}, items:()=>[709,768,826,952,1009].map((x,i)=>T("r8",x,437,34,x,695,null,i===2)), note:"Fallplattenständer (Plate Rack) mit 5 Platten, rote Platte = Stop-Plate."},
+  3: {ck:"pink", col:"#ff2bb4", cam:{yh:395, berm:590}, items:()=>[T("r10",647,403,36,647,612), T("tri",629,510,26,629,637), T("r10",760,418,30,760,662,null,true), T("r10",861,394,34,861,688), T("r10",1100,424,38,1100,600)], note:"Zwei Ziele hinter bzw. vor der fahrbaren Barrikade."},
+  4: {ck:"gruen", col:"#66e000", cam:{yh:480, berm:650}, items:()=>[T("rect",470,494,20,470,655), T("r10",575,488,34,575,662), T("tri",695,588,28,695,690), T("r8",800,523,18,800,650,null,true), T("r10",993,490,34,993,660)], note:"Stop-Plate hängend am Gestell, Dreieck vor der Barrikade."},
+  5: {ck:"blau", col:"#7bb8f2", cam:{yh:455, berm:610}, items:()=>[T("r10",413,544,28,413,680), T("r10",681,463,32,681,500), T("r12",880,440,32,880,735,null,true), T("r10",1069,470,28,1069,500), T("rect",1265,535,26,1265,655)], note:"Zwei hängende Ziele am Kugelfang, Stop-Plate hinter der mittleren Barrikade."},
   /* Variante B – Fotos vom Juli/März 2026 */
-  6: {col:"#ff7a45", cam:{yh:500, berm:587, fromBox:true}, items:()=>[T("r10",673,511,18,672,590), T("rect",713,508,10,710,602,"#5fd94a"), T("r8",736,523,13,736,582,"#5fd94a"),
+  6: {ck:"bunt", col:"#ff7a45", cam:{yh:500, berm:587, fromBox:true}, items:()=>[T("r10",673,511,18,672,590), T("rect",713,508,10,710,602,"#5fd94a"), T("r8",736,523,13,736,582,"#5fd94a"),
       T("r12",773,506,22,773,623,null,true), T("r8",799,524,15,799,582,"#5fd94a"), T("rect",839,513,10,837,593), T("tri",889,551,13,893,609,"#e8463c"), T("r8",937,500,12,937,594), T("r10",947,557,16,949,607,"#5fd94a")],
       note:"Foto von der Box aus. Zwei Farbsets (orange / grün) mit gemeinsamer Stop-Plate (großes rotes Ziel); zwei fahrbare Barrikaden rechts (Dreieck, Fünfeck)."},
-  7: {col:"#e6e6e6", cam:{yh:440, berm:520, fromBox:true}, items:()=>[T("r10",616,445,22,615,548,"#ff2bb4",true)].concat([685,745,775,807,837].map(x=>T("r8",x,455,20,x,583,x===775?"#ff2bb4":null))),
+  7: {ck:"weiss", col:"#e6e6e6", cam:{yh:440, berm:520, fromBox:true}, items:()=>[T("r10",616,445,22,615,548,"#ff2bb4",true)].concat([685,745,775,807,837].map(x=>T("r8",x,455,20,x,583,x===775?"#ff2bb4":null))),
       note:"Plate Rack mit 5 Platten (eine rosa), rosa Ziel im Reifen links = Stop-Plate (bitte prüfen). Papierscheiben an der rechten Wand gehören nicht zur Stage."},
-  8: {col:"#f7a1df", cam:{yh:440, berm:650}, items:()=>[T("r12",393,427,60,390,720), T("tri",622,530,32,625,680), T("r12",737,430,60,745,720), T("r10",957,535,32,957,675,null,true), T("rect",1108,398,22,1112,705)],
+  8: {ck:"rosa", col:"#f7a1df", cam:{yh:440, berm:650}, items:()=>[T("r12",393,427,60,390,720), T("tri",622,530,32,625,680), T("r12",737,430,60,745,720), T("r10",957,535,32,957,675,null,true), T("rect",1108,398,22,1112,705)],
       note:"Zwei fahrbare Barrikaden: Dreieck links und Stop-Plate rechts jeweils im Reifen vor der Barrikade."},
-  9: {col:"#66e000", cam:{yh:470, berm:715}, items:()=>[T("tri",310,632,55,308,805), T("r10",511,508,42,511,720), T("r12",617,453,65,625,825,null,true), T("r10",792,510,34,792,720), T("r10",1134,503,36,1134,720)],
+  9: {ck:"gruen", col:"#66e000", cam:{yh:470, berm:715}, items:()=>[T("tri",310,632,55,308,805), T("r10",511,508,42,511,720), T("r12",617,453,65,625,825,null,true), T("r10",792,510,34,792,720), T("r10",1134,503,36,1134,720)],
       note:"Drei hängende Gongs am Kugelfang, Dreieck im Reifen vor der Barrikade links, Stop-Plate im Reifen davor."},
-  10:{col:"#7bb8f2", cam:{yh:480, berm:750}, items:()=>[T("r10",463,500,57,465,790), T("r12",803,470,40,803,795,null,true), T("rect",797,660,25,805,855), T("r10",1052,480,53,1068,760), T("rect",1240,485,33,1250,770)],
+  10:{ck:"blau", col:"#7bb8f2", cam:{yh:480, berm:750}, items:()=>[T("r10",463,500,57,465,790), T("r12",803,470,40,803,795,null,true), T("rect",797,660,25,805,855), T("r10",1052,480,53,1068,760), T("rect",1240,485,33,1250,770)],
       note:"Stop-Plate oben im Reifen hinter der fahrbaren Barrikade, Rechteck im unteren Reifen davor."}
 };
 function clubStage(n){
@@ -2065,6 +2096,7 @@ function renderStages(p){
       <button class="btn dark" id="sCam">📷 Foto aufnehmen &amp; bemaßen</button>
       <button class="btn" id="sGal">🖼️ Foto aus Galerie</button>
       <button class="btn" id="sPrint">🖨️ Drucken …</button></div>
+    ${sbCurHTML()}
     <h3>Meine Stages</h3>`;
   const MY = STAGES.filter(st => !String(st.id).startsWith("clublayout:"));
   h += MY.length ? `<div class="st-grid">${MY.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","de",{numeric:true})).map(st => `<div class="st-card">${stageSVGString(st)}<div class="b"><b>${esc(st.name)}</b>
@@ -2091,7 +2123,8 @@ function renderStages(p){
   const ZST = MY.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","de",{numeric:true}))
     .concat(ASSETS.club.map(c=>clubStage(c.n)))
     .concat(STD.map(st => Object.assign({W:20,D:Math.max(25,Math.ceil(Math.max(...st.items.map(x=>x.y))+3)), kind:"room", name: st.code+" · "+st.name}, st)));
-  p.querySelectorAll(".st-card > svg").forEach((sv, i) => { const st = ZST[i]; if(st) sv.onclick = () => openSvgViewer(st.name, stageSVGString(st)); });
+  p.querySelectorAll(".st-card:not(.cur) > svg").forEach((sv, i) => { const st = ZST[i]; if(st) sv.onclick = () => openSvgViewer(st.name, stageSVGString(st)); });
+  sbCurBind(p);
   p.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => showOfficialDiagram(NEW_TS[+b.dataset.ts], "scsa_new"));
   $("#sNew").onclick = () => {
     const wd = prompt("Größe des Raums / Schießstands in Metern (Breite x Tiefe):", "20 x 30"); if(!wd) return;
