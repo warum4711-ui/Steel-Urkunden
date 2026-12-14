@@ -18,6 +18,11 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import android.provider.MediaStore;
+import android.content.ContentValues;
+import android.os.Build;
+import android.os.Environment;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 import org.json.JSONObject;
 
@@ -163,7 +168,7 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Drucken wird auf diesem Gerät nicht unterstützt", Toast.LENGTH_LONG).show();
             return;
         }
-        String name = (jobName == null || jobName.isEmpty()) ? "Steel Urkunden" : jobName;
+        String name = (jobName == null || jobName.isEmpty()) ? "Steel_RWE" : jobName;
         PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(name);
         PrintAttributes attrs = new PrintAttributes.Builder()
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
@@ -210,6 +215,13 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void toast(final String msg) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() { Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show(); }
+        });
+    }
+
     private class Bridge {
         @JavascriptInterface
         public void download(final String id, final String url) {
@@ -231,6 +243,60 @@ public class MainActivity extends Activity {
                     }
                 }
             }).start();
+        }
+
+        @JavascriptInterface
+        public void saveFile(final String name, final String b64, final String mime) {
+            try {
+                byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    v.put(MediaStore.Downloads.MIME_TYPE, mime);
+                    v.put(MediaStore.Downloads.IS_PENDING, 1);
+                    Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (u == null) throw new Exception("Downloads-Ordner nicht erreichbar");
+                    OutputStream os = getContentResolver().openOutputStream(u);
+                    os.write(data);
+                    os.close();
+                    v.clear();
+                    v.put(MediaStore.Downloads.IS_PENDING, 0);
+                    getContentResolver().update(u, v, null, null);
+                } else {
+                    File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    dir.mkdirs();
+                    FileOutputStream fo = new FileOutputStream(new File(dir, name));
+                    fo.write(data);
+                    fo.close();
+                }
+                toast("Gespeichert im Ordner „Download“: " + name);
+            } catch (Exception e) {
+                toast("Speichern nicht möglich (" + e.getMessage() + ") – bitte „Teilen“ verwenden");
+            }
+        }
+
+        @JavascriptInterface
+        public void shareFile(final String name, final String b64, final String mime) {
+            try {
+                byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                File f = PhotoProvider.shareFile(MainActivity.this, name);
+                FileOutputStream fo = new FileOutputStream(f);
+                fo.write(data);
+                fo.close();
+                final Uri u = Uri.parse("content://" + PhotoProvider.AUTHORITY + "/share/" + Uri.encode(f.getName()));
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType(mime);
+                        i.putExtra(Intent.EXTRA_STREAM, u);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i, "Datei teilen"));
+                    }
+                });
+            } catch (Exception e) {
+                toast("Teilen nicht möglich: " + e.getMessage());
+            }
         }
 
         @JavascriptInterface

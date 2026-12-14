@@ -19,12 +19,24 @@ public class PhotoProvider extends ContentProvider {
         return new File(c.getCacheDir(), "stage_photo.jpg");
     }
 
+    public static File shareFile(android.content.Context c, String name) {
+        File d = new File(c.getCacheDir(), "share");
+        d.mkdirs();
+        return new File(d, name.replaceAll("[^A-Za-z0-9._ -]", "_"));
+    }
+
+    private File fileFor(Uri uri) {
+        java.util.List<String> seg = uri.getPathSegments();
+        if (seg.size() >= 2 && "share".equals(seg.get(0))) return shareFile(getContext(), seg.get(seg.size() - 1));
+        return photoFile(getContext());
+    }
+
     @Override
     public boolean onCreate() { return true; }
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        File f = photoFile(getContext());
+        File f = fileFor(uri);
         int m = ParcelFileDescriptor.MODE_READ_ONLY;
         if (mode != null && mode.contains("w")) {
             m = ParcelFileDescriptor.MODE_READ_WRITE | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE;
@@ -34,14 +46,19 @@ public class PhotoProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
-        File f = photoFile(getContext());
+        File f = fileFor(uri);
         MatrixCursor c = new MatrixCursor(new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
         c.addRow(new Object[]{f.getName(), f.length()});
         return c;
     }
 
     @Override
-    public String getType(Uri uri) { return "image/jpeg"; }
+    public String getType(Uri uri) {
+        String n = fileFor(uri).getName().toLowerCase();
+        if (n.endsWith(".csv")) return "text/csv";
+        if (n.endsWith(".pdf")) return "application/pdf";
+        return "image/jpeg";
+    }
 
     @Override
     public Uri insert(Uri uri, ContentValues values) { return null; }
