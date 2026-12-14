@@ -26,7 +26,11 @@ jobs:
       - name: APK bauen
         run: |
           set -o pipefail
-          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          for i in 1 2 3 4; do
+            if gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log; then exit 0; fi
+            echo "Versuch $i fehlgeschlagen – warte und versuche erneut"; sleep $((i*45))
+          done
+          exit 1
 
       - name: Fehlerprotokoll sichern
         if: failure()
