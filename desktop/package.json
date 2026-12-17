@@ -16,8 +16,22 @@
   "build": {
     "appId": "at.kellerberg.steelrwe",
     "productName": "Steel_RWE",
-    "files": ["main.js", "preload.js", "syncserver.js", "index.html", "package.json"],
-    "win": { "target": "portable", "artifactName": "Steel_RWE.exe" },
-    "portable": { "artifactName": "Steel_RWE.exe" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "syncserver.js",
+      "index.html",
+      "package.json",
+      "icon.ico",
+      "icon.png"
+    ],
+    "win": {
+      "target": "portable",
+      "artifactName": "Steel_RWE.exe",
+      "icon": "icon.ico"
+    },
+    "portable": {
+      "artifactName": "Steel_RWE.exe"
+    }
   }
 }

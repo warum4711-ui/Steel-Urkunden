@@ -8,7 +8,7 @@ if(!app.requestSingleInstanceLock()) app.quit();
 
 function createWindow(){
   win = new BrowserWindow({
-    width: 1280, height: 900, title: "Steel_RWE", backgroundColor: "#eef1f7",
+    width: 1280, height: 900, title: "Steel_RWE", backgroundColor: "#eef1f7", icon: path.join(__dirname, "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, webSecurity: false, sandbox: false }
   });
   Menu.setApplicationMenu(null);
