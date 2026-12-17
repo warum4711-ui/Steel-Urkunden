@@ -316,7 +316,13 @@ table.sync-t input{width:22px;height:22px}
 .sqb th{background:#1f3864;color:#fff;text-align:left;padding:1.2mm 2mm;font-size:9pt}
 .sqb td{border:1px solid #9aa5b8;padding:0 2mm;height:7.4mm}
 .c{text-align:center}
-.tnedit input{min-width:90px}
+.tnscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+table.map.tnedit{width:max-content;min-width:100%}
+.tnedit td,.tnedit th{white-space:nowrap}
+.tnedit input{min-width:0}
+.tnedit input[data-k="ln"]{width:170px}.tnedit input[data-k="fn"]{width:140px}
+.tnedit input[data-k="div"]{width:260px}.tnedit input[data-k="squad"]{width:58px;text-align:center}
+.tnedit input[data-k="club"]{width:230px}.tnedit input[data-k="email"]{width:320px}
 #printArea{display:none}
 @page{size:A4 portrait;margin:0}
 @media print{
@@ -1489,9 +1495,10 @@ function renderTN(p){
     </div>
     <h3>Teilnehmer bearbeiten</h3>
     <p class="muted" style="margin-top:0">Nachmeldungen oder Änderungen direkt hier eintragen – sie fließen in die PS2-Datei und die Listen ein. Reihenfolge = Nummerierung in PS2.</p>
-    <div class="list-wrap"><table class="map tnedit"><tr><th>#</th><th>Nachname</th><th>Vorname</th><th>Division</th><th>Squad</th><th>Verein</th><th>E-Mail</th><th></th></tr>
+    <p class="muted" style="margin:0 0 4px">↔ Tabelle seitlich wischen, um alle Spalten zu sehen.</p>
+    <div class="list-wrap tnscroll"><table class="map tnedit"><tr><th>#</th><th>Nachname</th><th>Vorname</th><th>Division</th><th>Squad</th><th>Verein</th><th>E-Mail</th><th></th></tr>
     ${TN.rows.map((r,i)=>`<tr data-r="${r.id}"><td>${i+1}</td><td><input data-k="ln" value="${esc(r.ln)}"></td><td><input data-k="fn" value="${esc(r.fn)}"></td>
-      <td><input data-k="div" list="tnDivs" value="${esc(r.div)}"></td><td><input data-k="squad" value="${esc(r.squad)}" style="width:60px"></td>
+      <td><input data-k="div" list="tnDivs" value="${esc(r.div)}"></td><td><input data-k="squad" value="${esc(r.squad)}" maxlength="3" inputmode="numeric"></td>
       <td><input data-k="club" value="${esc(r.club)}"></td><td><input data-k="email" value="${esc(r.email)}"></td><td><button class="btn sm" data-del="${r.id}">✕</button></td></tr>`).join("")}</table>
     <datalist id="tnDivs">${Object.keys(divs).map(d=>`<option value="${esc(d)}">`).join("")}</datalist></div>`;
   p.innerHTML = h;
