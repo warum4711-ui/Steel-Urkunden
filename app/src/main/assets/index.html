@@ -180,7 +180,7 @@ optgroup{font-weight:700;color:#1f2a6b}
 .sbsheet .ph svg{width:132mm;height:99mm;border:.3mm solid #999;background:#fff}
 #home{position:fixed;inset:0;z-index:250;background:#eef1f7;overflow:auto;display:none}#home.show{display:block}
 .home-in{max-width:900px;margin:0 auto;padding:18px}
-.home-hd{display:flex;gap:14px;align-items:center;margin-bottom:16px}.home-hd img{height:70px;border-radius:12px}.home-hd h1{margin:0;color:#1f2a6b;font-size:28px}.home-hd p{margin:2px 0 0;color:#556}
+.home-hd{display:flex;gap:14px;align-items:center;margin-bottom:16px}.home-hd img{height:70px;max-width:120px;object-fit:contain;border-radius:12px}.logosel label img{display:block;height:54px;max-width:110px;object-fit:contain;margin-top:6px;background:#fff;border:1px solid #dde;border-radius:6px;padding:3px}.home-hd h1{margin:0;color:#1f2a6b;font-size:28px}.home-hd p{margin:2px 0 0;color:#556}
 .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
 .home-big{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:0;border-radius:14px;padding:18px;text-align:left;cursor:pointer;color:#fff;font:inherit;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 .home-big span{font-size:30px;line-height:1}.home-big b{font-size:22px}.home-big small{font-size:14px;opacity:.9}
@@ -513,7 +513,7 @@ const DEFAULTS = {
   addr1: "Sportschützenverein Kellerberg, 1230 Wien Halauskagasse 1/1",
   addr2: "mail@ssv-kellerberg.at",
   showTime: false,
-  certLogo: "std", listLogo: "std", certFormat: "std",
+  certLogo: "std", listLogo: "std", appLogo: "icon", certFormat: "std",
   divs: {}, rules: []
 };
 let S = loadSettings();
@@ -583,9 +583,26 @@ const DB = {
 /* ================= Logos ================= */
 let LOGO_CUSTOM = null;
 function logoSrc(which){
+  if(which==="icon") return ASSETS.appIcon;
   if(which==="vorstand") return ASSETS.logoVorstand;
   if(which==="custom" && LOGO_CUSTOM) return LOGO_CUSTOM;
   return ASSETS.logo;
+}
+
+function logoOpts(cur){
+  return [["icon","Programm-Icon STEEL_RWE"],["std","Bestehendes Vereinslogo"],["vorstand","Neues Logo (Vorstand)"],["custom","Eigenes Logo"]]
+    .map(([v,n]) => `<option value="${v}"${cur===v?" selected":""}${v==="custom"&&!LOGO_CUSTOM?" disabled":""}>${n}</option>`).join("");
+}
+function appLogoSrc(){ return logoSrc(S.appLogo || "icon"); }
+function applyAppIcon(){
+  const src = appLogoSrc(); const b = $("#barLogo"); if(b && b.getAttribute("src") !== src) b.src = src;
+  const h = document.querySelector(".home-hd img"); if(h && h.getAttribute("src") !== src) h.src = src;
+  try{ let l = document.querySelector('link[rel="icon"]') || document.head.appendChild(Object.assign(document.createElement("link"), {rel:"icon"})); if(l.getAttribute("href") !== src) l.href = src; }catch(e){}
+}
+async function loadOwnLogo(){
+  const f = await pickFile("image/*"); if(!f) return false;
+  const sm = await shrinkImage(await readDataURL(f), 900, 0.92);
+  LOGO_CUSTOM = sm.url; await DB.put("kv", {k:"logoCustom", v: sm.url}); return true;
 }
 
 /* ================= PDF ================= */
@@ -1316,10 +1333,7 @@ function certControls(){
     <button class="btn sm" id="cFmtNew">＋ Neues Format laden</button>
     ${curFormat() ? `<button class="btn sm" id="cFmtEdit">Format bearbeiten</button><button class="btn sm" id="cFmtDel">Format löschen</button>` : ""}
     <span style="width:16px"></span>
-    <label>Logo <select class="inp" id="cLogo">
-      <option value="std"${S.certLogo==="std"?" selected":""}>Bestehendes Vereinslogo</option>
-      <option value="vorstand"${S.certLogo==="vorstand"?" selected":""}>Neues Logo (Vorstand)</option>
-      <option value="custom"${S.certLogo==="custom"?" selected":""}${LOGO_CUSTOM?"":" disabled"}>Eigenes Logo</option></select></label>
+    <label>Logo <select class="inp" id="cLogo">${logoOpts(S.certLogo)}</select></label>
     <img src="${logoSrc(S.certLogo)}" style="height:40px;vertical-align:middle">
     <button class="btn sm" id="cLogoNew">Eigenes Logo laden</button>
     ${M ? `<button class="btn primary sm" id="cPrint">🖨️ Urkunden drucken …</button>` : ""}
@@ -1331,9 +1345,7 @@ function bindCertControls(){
   $("#cFmt").onchange = e => { S.certFormat = e.target.value; saveSettings(); render(); };
   $("#cLogo").onchange = e => { S.certLogo = e.target.value; saveSettings(); render(); };
   $("#cLogoNew").onclick = async () => {
-    const f = await pickFile("image/*"); if(!f) return;
-    const sm = await shrinkImage(await readDataURL(f), 900, 0.92);
-    LOGO_CUSTOM = sm.url; await DB.put("kv", {k:"logoCustom", v: sm.url});
+    if(!(await loadOwnLogo())) return;
     S.certLogo = "custom"; saveSettings(); render();
   };
   $("#cFmtNew").onclick = newFormat;
@@ -1365,12 +1377,17 @@ function renderSettings(p){
     <label>Liste: Kopfzeile 1<input data-s="addr1" value="${esc(S.addr1)}"></label>
     <label>Liste: Kopfzeile 2<input data-s="addr2" value="${esc(S.addr2)}"></label>
     <label>Zeit auf der Urkunde anzeigen<select data-s="showTime"><option value="0"${S.showTime?"":" selected"}>Nein (wie Vorlage)</option><option value="1"${S.showTime?" selected":""}>Ja</option></select></label>
-    <label>Logo auf den Ergebnislisten<select data-s="listLogo">
-      <option value="std"${S.listLogo==="std"?" selected":""}>Bestehendes Vereinslogo</option>
-      <option value="vorstand"${S.listLogo==="vorstand"?" selected":""}>Neues Logo (Vorstand)</option>
-      <option value="custom"${S.listLogo==="custom"?" selected":""}${LOGO_CUSTOM?"":" disabled"}>Eigenes Logo</option></select></label>
   </div>
-  <p class="muted">Platzhalter: <b>{nr}</b> = Nummer (z. B. „3.“), <b>{jahr}</b>, <b>{datum}</b>. Logo und Format der Urkunden stellst du im Reiter „Urkunden“ ein.</p>
+  <h3>Icon &amp; Logos</h3>
+  <div class="form logosel">
+    <label>Programm-Icon (Kopfzeile, Startseite, Browser-Tab)<select data-s="appLogo">${logoOpts(S.appLogo||"icon")}</select><img src="${appLogoSrc()}" alt=""></label>
+    <label>Logo auf den Ergebnislisten &amp; Ablaufplänen<select data-s="listLogo">${logoOpts(S.listLogo)}</select><img src="${logoSrc(S.listLogo)}" alt=""></label>
+    <label>Logo auf den Urkunden<select data-s="certLogo">${logoOpts(S.certLogo)}</select><img src="${logoSrc(S.certLogo)}" alt=""></label>
+  </div>
+  <p><button class="btn" id="btnOwnLogo">Eigenes Logo laden (.png / .jpg)</button>
+   ${LOGO_CUSTOM ? `<img src="${LOGO_CUSTOM}" alt="" style="height:40px;vertical-align:middle;border:1px solid #dde;border-radius:6px;background:#fff;padding:2px;margin:0 8px"><button class="btn" id="btnDelLogo">Eigenes Logo entfernen</button>` : ""}</p>
+  <p class="muted">Das Symbol am Tablet-Startbildschirm bzw. der Desktop-Verknüpfung bleibt STEEL_RWE.</p>
+  <p class="muted">Platzhalter: <b>{nr}</b> = Nummer (z. B. „3.“), <b>{jahr}</b>, <b>{datum}</b>. Das Format der Urkunden stellst du im Reiter „Urkunden“ ein.</p>
   <h3>Disziplin-Namen</h3>
   <table class="map"><tr><th>In PractiScore</th><th>Auf der Urkunde</th><th>Titel der Liste</th><th>Kürzel (Combined)</th><th></th></tr>
   ${divs.map(dv => { const c = divCfg(dv), inMatch = fromMatch.includes(dv); return `<tr><td><b>${esc(dv)}</b>${inMatch?"":` <span class="pill">eigene</span>`}</td>
@@ -1383,7 +1400,11 @@ function renderSettings(p){
   <p style="margin-top:20px"><button class="btn" id="btnReset">Texte auf Standard zurücksetzen</button></p>
   <p class="muted">${DB.db ? "Dokumente, Stages und Formate werden auf diesem Gerät gespeichert." : "⚠️ Dauerhafter Speicher nicht verfügbar – Dokumente gehen beim Schließen verloren."}</p>`;
   p.querySelectorAll("[data-s]").forEach(i => i.oninput = i.onchange = () => {
-    S[i.dataset.s] = i.dataset.s==="showTime" ? i.value==="1" : i.value; saveSettings(); if(M){ R = compute(); updateBar(); } });
+    S[i.dataset.s] = i.dataset.s==="showTime" ? i.value==="1" : i.value; saveSettings(); if(M){ R = compute(); updateBar(); }
+    if(/Logo$/.test(i.dataset.s)){ applyAppIcon(); render(); } });
+  $("#btnOwnLogo").onclick = async () => { if(await loadOwnLogo()){ sbToast("Eigenes Logo gespeichert – jetzt oben auswählen"); render(); } };
+  if($("#btnDelLogo")) $("#btnDelLogo").onclick = async () => { if(!confirm("Eigenes Logo entfernen?")) return; LOGO_CUSTOM = null; try{ await DB.del("kv","logoCustom"); }catch(e){ await DB.put("kv",{k:"logoCustom",v:null}); }
+    ["appLogo","listLogo","certLogo"].forEach(k => { if(S[k]==="custom") S[k] = DEFAULTS[k]; }); saveSettings(); applyAppIcon(); render(); };
   p.querySelectorAll("[data-m]").forEach(i => i.oninput = () => { M.meta[i.dataset.m] = i.value; storeMatch(); R = compute(); updateBar(); });
   p.querySelectorAll("[data-d]").forEach(i => i.oninput = () => { const dv=i.dataset.d; S.divs[dv] = Object.assign({}, S.divs[dv]||{}, {[i.dataset.k]: i.value}); saveSettings(); });
   $("#btnNewDiv").onclick = () => {
@@ -1393,7 +1414,7 @@ function renderSettings(p){
     S.divs[n] = {cert, list: cert, short}; saveSettings(); render();
   };
   p.querySelectorAll("[data-ddel]").forEach(b => b.onclick = () => { if(!confirm(`Disziplin „${b.dataset.ddel}“ entfernen?`)) return; delete S.divs[b.dataset.ddel]; saveSettings(); render(); });
-  $("#btnReset").onclick = () => { if(confirm("Alle Texte und Disziplin-Namen auf Standard zurücksetzen?")){ const keep = {rules:S.rules, certFormat:S.certFormat, certLogo:S.certLogo, listLogo:S.listLogo}; S = Object.assign({}, DEFAULTS, keep, {divs:{}}); saveSettings(); render(); } };
+  $("#btnReset").onclick = () => { if(confirm("Alle Texte und Disziplin-Namen auf Standard zurücksetzen?")){ const keep = {rules:S.rules, certFormat:S.certFormat, certLogo:S.certLogo, listLogo:S.listLogo, appLogo:S.appLogo}; S = Object.assign({}, DEFAULTS, keep, {divs:{}}); saveSettings(); render(); } };
 }
 
 /* ---------- Urkunden: Vorschau, PDF speichern, teilen ---------- */
@@ -2186,7 +2207,7 @@ async function showHome(){
   const list = BW_LIST.slice().sort((a,b)=>(b.saved||"").localeCompare(a.saved||""));
   const fmt = d => d ? new Date(d).toLocaleString("de-AT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
   el.innerHTML = `<div class="home-in">
-    <div class="home-hd"><img src="${ASSETS.appIcon}" alt=""><div><h1>Steel_RWE</h1><p>SSV Kellerberg · Steel-Challenge-Bewerbe</p></div></div>
+    <div class="home-hd"><img src="${appLogoSrc()}" alt=""><div><h1>Steel_RWE</h1><p>SSV Kellerberg · Steel-Challenge-Bewerbe</p></div></div>
     <div class="home-grid">
       <button class="home-big cont" id="hCont"><span>▶</span><b>Weiter</b><small>${esc(curE ? curE.name : (M ? bwAutoName() : "aktueller Stand"))}</small></button>
       <button class="home-big new" id="hNew"><span>＋</span><b>Neuer Bewerb</b><small>leer beginnen – Stages, Briefings und Ablauf-Vorlage bleiben</small></button>
@@ -3170,7 +3191,7 @@ $("#btnPrint").onclick = () => openPrint(printContext());
 /* ================= Start ================= */
 (async () => {
   initPdf();
-  $("#barLogo").src = ASSETS.appIcon; try{let l=document.querySelector('link[rel="icon"]')||document.head.appendChild(Object.assign(document.createElement("link"),{rel:"icon"}));l.href=ASSETS.appIcon;}catch(e){}
+  applyAppIcon();
   drawTabs();
   await DB.open();
   try{
@@ -3179,7 +3200,7 @@ $("#btnPrint").onclick = () => openPrint(printContext());
     FORMATS = await DB.all("formats");
     STAGES = await DB.all("stages");
     await ablLoad(); await sbLoad();
-    const lc = await DB.get("kv", "logoCustom"); if(lc) LOGO_CUSTOM = lc.v;
+    const lc = await DB.get("kv", "logoCustom"); if(lc) LOGO_CUSTOM = lc.v; applyAppIcon();
   }catch(e){ console.warn(e); }
   setTimeout(() => { let sk = null; try{ sk = sessionStorage.getItem("steelUrk.skipHome"); sessionStorage.removeItem("steelUrk.skipHome"); }catch(e){} if(!sk) showHome(); }, 60);
   $("#btnHome").onclick = async () => { await bwSaveCurrent(); showHome(); };
