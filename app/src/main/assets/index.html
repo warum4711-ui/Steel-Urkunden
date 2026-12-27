@@ -367,6 +367,16 @@ select{color:#000 !important;font-weight:700 !important}
 .sb-r{max-width:100%;min-width:0}
 @media(max-width:560px){table.sync-t{font-size:13px}table.sync-t th,table.sync-t td{padding:4px 3px}.sync-ph small{display:block}}
 .sync-peer{min-width:0;max-width:100%}
+#pickOvl{position:fixed;inset:0;z-index:9999;background:rgba(10,15,35,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.pick-box{background:#fff;border:3px solid #1f3b73;border-radius:14px;width:min(460px,100%);max-height:85vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.4);overflow:hidden}
+.pick-hd{background:#1f2a6b;color:#fff;font-size:18px;font-weight:700;padding:12px 16px}
+.pick-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0}
+.pick-it{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #d5d9e4;padding:15px 18px;font-size:19px;font-weight:700;color:#000;cursor:pointer}
+.pick-it.on{background:#dfe6f7;color:#0b1a40}
+.pick-it:active{background:#f6d58a}
+.pick-it:disabled{color:#888;font-weight:500}
+.pick-grp{padding:10px 16px 4px;font-size:14px;font-weight:700;color:#1f3b73;text-transform:uppercase;letter-spacing:.04em;background:#f1f3f8}
+.pick-x{margin:10px 14px 14px;align-self:flex-end;font-size:17px}
 </style>
 </head>
 <body>
@@ -1074,6 +1084,42 @@ function fitThumbs(root){
     t.style.height = (h*sc) + "px";
   });
 }
+
+/* ================= Eigene Auswahlliste (statt der Android-/Fire-Auswahl, die am Tablet zu blass ist) ================= */
+(function(){
+  let tx = 0, ty = 0, moved = false;
+  function labelFor(sel){
+    const lb = sel.closest("label"); if(lb){ const t = [...lb.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(" ").trim(); if(t) return t; }
+    const td = sel.closest("td"); if(td){ const tb = td.closest("table"), i = [...td.parentElement.children].indexOf(td), th = tb && tb.querySelector("tr th:nth-child("+(i+1)+")"); if(th) return th.textContent.trim(); }
+    return "Bitte wählen";
+  }
+  function open(sel){
+    const old = document.getElementById("pickOvl"); if(old) old.remove();
+    const ov = document.createElement("div"); ov.id = "pickOvl";
+    let h = `<div class="pick-box"><div class="pick-hd">${esc(labelFor(sel))}</div><div class="pick-list">`;
+    let idx = 0;
+    [...sel.children].forEach(ch => {
+      const item = o => { const i = [...sel.options].indexOf(o); return `<button type="button" class="pick-it${o.selected?" on":""}" data-i="${i}"${o.disabled?" disabled":""}>${o.selected?"✓ ":""}${esc(o.textContent)}</button>`; };
+      if(ch.tagName==="OPTGROUP"){ h += `<div class="pick-grp">${esc(ch.label)}</div>` + [...ch.children].map(item).join(""); }
+      else if(ch.tagName==="OPTION") h += item(ch);
+    });
+    h += `</div><button type="button" class="btn pick-x">Abbrechen</button></div>`;
+    ov.innerHTML = h; document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.onclick = e => { if(e.target===ov) close(); };
+    ov.querySelector(".pick-x").onclick = close;
+    ov.querySelectorAll(".pick-it").forEach(b => b.onclick = () => {
+      const i = +b.dataset.i; close();
+      if(sel.selectedIndex !== i){ sel.selectedIndex = i; sel.dispatchEvent(new Event("input", {bubbles:true})); sel.dispatchEvent(new Event("change", {bubbles:true})); }
+    });
+    const on = ov.querySelector(".pick-it.on"); if(on) on.scrollIntoView({block:"center"});
+  }
+  const target = e => { const s = e.target && e.target.closest && e.target.closest("select"); return s && !s.disabled && !s.multiple ? s : null; };
+  document.addEventListener("touchstart", e => { const t = e.touches[0]; tx = t.clientX; ty = t.clientY; moved = false; }, {capture:true, passive:true});
+  document.addEventListener("touchmove", e => { const t = e.touches[0]; if(Math.abs(t.clientX-tx) > 10 || Math.abs(t.clientY-ty) > 10) moved = true; }, {capture:true, passive:true});
+  document.addEventListener("touchend", e => { const s = target(e); if(!s) return; e.preventDefault(); if(!moved) open(s); }, {capture:true, passive:false});
+  document.addEventListener("mousedown", e => { const s = target(e); if(!s) return; e.preventDefault(); s.focus(); open(s); }, true);
+})();
 
 /* ================= Reiter ================= */
 const TABS = [
