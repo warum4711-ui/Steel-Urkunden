@@ -268,6 +268,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void syncStart(final String name) { new Thread(new Runnable() { public void run() { sync.start(name); } }).start(); }
         @JavascriptInterface public String syncPeers() { return sync.peersJson(); }
         @JavascriptInterface public String syncAddress() { return sync.ownAddress(); }
+        @JavascriptInterface public String syncAddresses() { return sync.ownAddressesJson(); }
         @JavascriptInterface public void syncPublishIndex(String json) { sync.putIndex(json); }
         @JavascriptInterface public void syncPublishBewerb(String id, String json) { sync.putBewerb(id, json); }
         @JavascriptInterface public String syncTakeIncoming() { return sync.takeIncoming(); }

@@ -81,16 +81,34 @@ public class SyncService {
         synchronized (peers) { for (JSONObject o : peers.values()) a.put(o); }
         return a.toString();
     }
-    public String ownAddress() {
+    /* WLAN-Adresse bevorzugen (nicht Mobilfunk, VPN o. Ä.) */
+    private static int rank(String ifn, String ip) {
+        String n = ifn == null ? "" : ifn.toLowerCase();
+        if (ip.startsWith("169.254.")) return -1;
+        if (n.startsWith("rmnet") || n.startsWith("ccmni") || n.startsWith("tun") || n.startsWith("dummy") || n.startsWith("p2p") || n.startsWith("clat") || n.startsWith("v4-")) return -1;
+        int r = 0;
+        if (n.startsWith("wlan") || n.startsWith("swlan") || n.startsWith("ap") || n.startsWith("eth")) r += 100;
+        if (ip.startsWith("192.168.")) r += 30; else if (ip.startsWith("10.")) r += 20;
+        else if (ip.matches("^172\\.(1[6-9]|2[0-9]|3[01])\\..*")) r += 20;
+        return r;
+    }
+    public List<String> ownAddresses() {
+        final Map<String, Integer> m = new LinkedHashMap<String, Integer>();
         try {
             for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!ni.isUp() || ni.isLoopback()) continue;
                 for (InetAddress ad : Collections.list(ni.getInetAddresses()))
-                    if (ad instanceof Inet4Address && !ad.isLoopbackAddress()) return ad.getHostAddress() + ":" + PORT;
+                    if (ad instanceof Inet4Address && !ad.isLoopbackAddress()) {
+                        int r = rank(ni.getName(), ad.getHostAddress()); if (r >= 0) m.put(ad.getHostAddress(), r);
+                    }
             }
         } catch (Exception e) { }
-        return "";
+        List<String> l = new ArrayList<String>(m.keySet());
+        Collections.sort(l, new java.util.Comparator<String>() { public int compare(String a, String b) { return m.get(b) - m.get(a); } });
+        return l;
     }
+    public String ownAddress() { List<String> l = ownAddresses(); return l.isEmpty() ? "" : l.get(0) + ":" + PORT; }
+    public String ownAddressesJson() { JSONArray a = new JSONArray(); for (String x : ownAddresses()) a.put(x); return a.toString(); }
 
     private static void write(File f, String s) {
         try { FileOutputStream o = new FileOutputStream(f); o.write(s.getBytes(StandardCharsets.UTF_8)); o.close(); } catch (Exception e) { }

@@ -40,7 +40,18 @@ function createSync(opt){
     start(n){ if(n && n.trim()) name = n.trim(); if(!server){ server = http.createServer(handler); server.on("error", e => console.warn(e.message)); server.listen(port, "0.0.0.0"); } startMdns(); },
     stop(){ try{ server && server.close(); }catch(e){} try{ bonjour && bonjour.destroy(); }catch(e){} },
     peers(){ return JSON.stringify([...peers.values()].concat(opt.staticPeers||[])); },
-    address(){ for(const l of Object.values(os.networkInterfaces())) for(const a of l||[]) if(a.family==="IPv4" && !a.internal) return a.address + ":" + port; return ""; },
+    addresses(){
+      const out = [];
+      for(const [n, l] of Object.entries(os.networkInterfaces())) for(const a of l||[]){
+        if(a.family!=="IPv4" && a.family!==4) continue; if(a.internal || a.address.startsWith("169.254.")) continue;
+        const nm = n.toLowerCase(); if(/vethernet|virtualbox|vmware|hyper-v|docker|wsl|loopback|tailscale|zerotier|vpn|tap|tun|bluetooth/.test(nm)) continue;
+        let r = 0; if(/wlan|wi-?fi|wireless|ethernet|lan/.test(nm)) r += 100;
+        if(a.address.startsWith("192.168.")) r += 30; else if(a.address.startsWith("10.") || /^172\.(1[6-9]|2\d|3[01])\./.test(a.address)) r += 20;
+        out.push({ip:a.address, r});
+      }
+      return out.sort((x,y)=>y.r-x.r).map(x=>x.ip);
+    },
+    address(){ const l = this.addresses(); return l.length ? l[0] + ":" + port : ""; },
     putIndex(j){ fs.writeFileSync(f("index.json"), j); },
     putBewerb(id, j){ fs.writeFileSync(f("bw_"+id+".json"), j); },
     takeIncoming(){ const out = []; while(incoming.length){ const id = incoming.shift(), s = read(f("in_"+id+".json")); if(s) out.push({id, json:s}); try{ fs.unlinkSync(f("in_"+id+".json")); }catch(e){} } return JSON.stringify(out); },

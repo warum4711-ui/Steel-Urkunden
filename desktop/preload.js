@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("SyncBridge", {
   syncStart: n => call("start", n),
   syncPeers: () => call("peers"),
   syncAddress: () => call("address"),
+  syncAddresses: () => JSON.stringify(call("addresses")),
   syncPublishIndex: j => call("putIndex", j),
   syncPublishBewerb: (id, j) => call("putBewerb", id, j),
   syncTakeIncoming: () => call("takeIncoming")
