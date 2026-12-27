@@ -4,6 +4,30 @@
         <item name="android:statusBarColor">#1F2A6B</item>
         <item name="android:navigationBarColor">#EEF0F5</item>
         <item name="android:windowBackground">@color/bg</item>
+        <!-- Auswahllisten (z. B. Division beim Schützen) gut lesbar: schwarz auf weiß, größer -->
+        <item name="android:textColorPrimary">#000000</item>
+        <item name="android:textColorSecondary">#222222</item>
+        <item name="android:textColorAlertDialogListItem">@color/list_item</item>
+        <item name="android:alertDialogTheme">@style/AppDialog</item>
+        <item name="android:dialogTheme">@style/AppDialog</item>
+        <item name="android:colorAccent">#1F3B73</item>
+    </style>
+    <style name="AppDialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_bg</item>
+        <item name="android:textColorPrimary">#000000</item>
+        <item name="android:textColorSecondary">#222222</item>
+        <item name="android:textColorAlertDialogListItem">@color/list_item</item>
+        <item name="android:textAppearanceListItem">@style/AppListItem</item>
+        <item name="android:textAppearanceListItemSmall">@style/AppListItem</item>
+        <item name="android:textAppearanceMedium">@style/AppListItem</item>
+        <item name="android:listPreferredItemHeightSmall">56dp</item>
+        <item name="android:colorAccent">#1F3B73</item>
+        <item name="android:colorControlActivated">#1F3B73</item>
+    </style>
+    <style name="AppListItem" parent="android:TextAppearance.Material.Subhead">
+        <item name="android:textColor">@color/list_item</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
     </style>
     <color name="bg">#EEF0F5</color>
     <color name="ic_bg">#FFFFFF</color>

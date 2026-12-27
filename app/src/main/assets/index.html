@@ -343,13 +343,17 @@ select{-webkit-appearance:none;appearance:none;color:#111 !important;font-size:1
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231f2d4d' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
   background-repeat:no-repeat !important;background-position:right 12px center !important;background-size:14px 9px !important;box-shadow:0 1px 2px rgba(20,30,60,.12)}
 select:focus{outline:3px solid #f0a020;outline-offset:1px}
-select:disabled{opacity:.45;cursor:default}
-select option{font-size:16px;font-weight:500;color:#111;background:#fff}
+select:disabled{opacity:1;color:#555 !important;background-color:#eceef3 !important;border-color:#a9b0c0 !important;cursor:default}
+select option{font-size:17px;font-weight:700;color:#000;background:#fff;padding:6px}
+select option:checked{background:#dfe6f5}
+select option:disabled{color:#666}
+select{color:#000 !important;font-weight:700 !important}
 .tnedit select.tn-sel{width:270px;min-height:38px;padding-top:5px !important;padding-bottom:5px !important}
 .tnedit select.tn-sel.bad{border-color:#c0392b !important;background-color:#fff3f1 !important}
 .tncfg{border:1px solid #d6dbe8;border-radius:12px;padding:4px 14px 12px;margin:10px 0 6px;background:#fafbfe}
 .tnchips{display:flex;flex-wrap:wrap;gap:6px}
-.tnchip input,.tncat input{position:absolute;opacity:0;pointer-events:none}
+.tnchip,.tncat{position:relative;display:inline-block}
+.tnchip input,.tncat input{position:absolute;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
 .tnchip span{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:2px solid #b9c0d0;border-radius:10px;background:#fff;font-weight:600;color:#444;cursor:pointer;user-select:none}
 .tnchip input:checked+span{background:#1f3b73;border-color:#1f3b73;color:#fff}
 .tnchip.sm span{min-height:34px;padding:4px 12px}
@@ -358,6 +362,11 @@ select option{font-size:16px;font-weight:500;color:#111;background:#fff}
 .tncat input:checked+span{background:#7a2e8c;border-color:#7a2e8c;color:#fff}
 .tncat-t tr.off td{color:#999}
 .pill.warn-p{background:#fde4e1;color:#a5281b;border-color:#f3b6ae}
+.tbl-x{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ablprev,.sb-prev{max-width:100%;overflow-x:auto}
+.sb-r{max-width:100%;min-width:0}
+@media(max-width:560px){table.sync-t{font-size:13px}table.sync-t th,table.sync-t td{padding:4px 3px}.sync-ph small{display:block}}
+.sync-peer{min-width:0;max-width:100%}
 </style>
 </head>
 <body>
@@ -1845,7 +1854,7 @@ function tnCfgHTML(){
       <button class="btn" id="tnDivAll">alle</button><button class="btn" id="tnDivNone">keine</button></div>
     <h3>Kategorien <span class="muted" style="font-weight:400">(laut ASCSA-Regelwerk, Anhang A2.1)</span></h3>
     <p class="muted" style="margin-top:0">Anhaken, welche Kategorien gewertet werden. Hat eine Kategorie zu wenig Starter (empfohlen sind mindestens ${CAT_MIN}) oder sollen weniger Kategorien gewertet werden, unter „gewertet in“ eine andere Kategorie wählen – dann werden beide zusammen gewertet. Die Kategorie-Wertungen erscheinen bei den Ergebnislisten, in der Übersicht und bei den Urkunden (Platz 1–6).</p>
-    <table class="map tncat-t"><tr><th>Kategorie</th><th>Alter / Wer</th><th>werten</th><th>gewertet in</th><th>Starter</th></tr>
+    <div class="tbl-x"><table class="map tncat-t"><tr><th>Kategorie</th><th>Alter / Wer</th><th>werten</th><th>gewertet in</th><th>Starter</th></tr>
       ${ASCSA_CATS.map(x => { const o = c.cats[x.k], g = catTarget(x.k, c), n = cnt[x.k]||0;
         return `<tr${o.on?"":' class="off"'}><td><b>${esc(x.k)}</b></td><td>${esc(x.info)}</td>
           <td><label class="tnchip sm"><input type="checkbox" data-ccat="${esc(x.k)}"${o.on?" checked":""}><span>${o.on?"ja":"nein"}</span></label></td>
@@ -1853,7 +1862,7 @@ function tnCfgHTML(){
             ${on.filter(y=>y.k!==x.k).map(y=>`<option value="${esc(y.k)}"${o.to===y.k?" selected":""}>mit ${esc(y.k)}</option>`).join("")}
             <option value="-"${o.to==="-"?" selected":""}>nicht eigens werten</option></select></td>
           <td>${n}${o.on && g && grp[g] < CAT_MIN ? ` <span class="pill warn-p" title="weniger als ${CAT_MIN} Starter in der Wertung „${esc(catLabel(g))}“">zu wenig</span>` : ""}</td></tr>`; }).join("")}
-    </table>
+    </table></div>
     ${on.length ? `<p><b>Wertungen:</b> ${[...new Set(on.map(x=>catTarget(x.k,c)).filter(Boolean))].map(g=>`<span class="pill">${esc(catLabel(g))} · ${grp[g]||0}</span>`).join(" ")}</p>` : ""}
     <div class="row"><label>Kategorien werten <select id="tnCatMode"><option value="div"${c.catMode==="div"?" selected":""}>je Division (z. B. „Standard – Lady“)</option><option value="all"${c.catMode==="all"?" selected":""}>über alle Divisionen gemeinsam</option></select></label></div>
   </div>`;
@@ -2667,11 +2676,11 @@ function syncDrawPeers(){
     h += `<div class="sync-peer${pr.err?" off":""}"><div class="sync-ph"><span class="dot"></span><b>${esc(pr.name||pr.host)}</b> <small>${esc(pr.platform||"")} · ${esc(pr.host)}:${pr.port}${pr.err?" · "+esc(pr.err):""}</small>
       ${pr.manual?`<button class="btn sm" data-sydel="${esc(pr.host+":"+pr.port)}">entfernen</button>`:""}</div>`;
     if(!pr.err){
-      h += `<table class="sync-t"><tr><th></th><th>Bewerb</th><th>hier gespeichert</th><th>dort gespeichert</th><th>Status</th></tr>
+      h += `<div class="tbl-x"><table class="sync-t"><tr><th></th><th>Bewerb</th><th>Stand hier</th><th>Stand dort</th><th>Status</th></tr>
         ${ids.map(id => { const l = BW_LIST.find(x=>x.id===id), r = rem.find(x=>x.id===id), st = syncState(l, r);
           const sk = k+"|"+id, on = sk in SYNC_SEL ? SYNC_SEL[sk] : st.k!=="same";
           return `<tr><td><input type="checkbox" data-syk="${esc(k)}" value="${esc(id)}"${on?" checked":""}></td><td><b>${esc((l||r).name)}</b>${l&&r&&l.name!==r.name?`<br><small class="muted">dort: ${esc(r.name)}</small>`:""}${id===bwCurId()?' <span class="pill green">aktuell</span>':""}</td>
-            <td>${fmt(l&&l.saved)}</td><td>${fmt(r&&r.saved)}</td><td style="color:${st.c};font-weight:700">${st.t}</td></tr>`; }).join("")}</table>
+            <td>${fmt(l&&l.saved)}</td><td>${fmt(r&&r.saved)}</td><td style="color:${st.c};font-weight:700">${st.t}</td></tr>`; }).join("")}</table></div>
         <div class="row"><button class="btn primary" data-sygo="${esc(k)}">🔄 Ausgewählte synchronisieren</button></div>`;
     }
     h += `</div>`;
