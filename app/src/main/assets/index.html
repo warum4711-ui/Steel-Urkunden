@@ -2050,7 +2050,7 @@ function sbMd(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
 function sbPhotos(){
   const out = ASSETS.club.map(c => ({id:"club:"+c.n, name:c.name, img:c.img, grp:"Vereins-Stages"}));
   STAGES.filter(s => !String(s.id).startsWith("clublayout:")).forEach(s => out.push({id:"my:"+s.id, name:s.name+(s.kind==="photo"?" (eigenes Foto)":" (eigene Stage)"), img:s.kind==="photo"?s.bg:null, grp:"Meine Stages"}));
-  STD.forEach((x,i) => out.push({id:"std:"+i, name:`${x.code} · ${x.name}`, img:null, grp:"SCSA-Standard-Stages"}));
+  STD.forEach((x,i) => out.push({id:"std:"+i, name:`${x.code} · ${x.name}`, img:null, grp:"Standard-Stages (SCSA/ASCSA)"}));
   NEW_TS.forEach((x,i) => out.push({id:"ts:"+i, name:`${x.code} · ${x.name}`, img:null, grp:"Neue SCSA-Stages"}));
   return out;
 }
@@ -2531,7 +2531,10 @@ function stdStages(){ return [
   {code:"SC-107", name:"Speed Option", facts:"1 Box 3′×3′ · 4 Rund 12″ + Stop-Rechteck 18×24″ · beste 4 von 5",
    items:[BX(0), P("r12",-ft(12),ft(30)), P("r12",-ft(6),ft(60)), P("r12",ft(6.5),ft(24)), P("r12",ft(21),ft(45)), P("rect",-ft(21.5),ft(105),true)]},
   {code:"SC-108", name:"Roundabout", facts:"1 Box 3′×3′ · 4 Rund 12″ + Stop 12″ · beste 4 von 5 · rechtes vorderes Ziel im Diagramm ohne Seitenmaß (≈7′)",
-   items:[BX(0), P("r12",-ft(9),ft(45)), P("r12",-ft(2),ft(21)), P("r12",ft(7),ft(21)), P("r12",ft(8),ft(45)), P("r12",ft(2),ft(30),true)]}
+   items:[BX(0), P("r12",-ft(9),ft(45)), P("r12",-ft(2),ft(21)), P("r12",ft(7),ft(21)), P("r12",ft(8),ft(45)), P("r12",ft(2),ft(30),true)]},
+  /* neu im österreichischen ASCSA-Regelwerk (Dez. 2026), Anhang B.9 – laut Diagramm nur 1 Platte + Stop-Plate */
+  {code:"SC-109", name:"High Noon", facts:"ASCSA · 1 Box 1 m × 1 m · 1 Rund 30 cm + Stop 30 cm, beide 10 m, 2 m Abstand, 1,5 m hoch · beste 4 von 5",
+   items:[BX(0,1.0), P("r12",-1.0,10.0), P("r12",1.0,10.0,true)]}
 ]; }
 const STD = stdStages();
 
@@ -2720,8 +2723,8 @@ function renderStages(p){
     <div class="st-grid">${ASSETS.club.map(c => { const st = clubStage(c.n); return `<div class="st-card">${stageSVGString(st)}<div class="b"><b>${esc(st.name)}</b><small>${plates(st).length} Ziele${st.notes?" · "+esc(st.notes):""}</small>
       <div class="row"><button class="btn sm use" data-use="club:${c.n}">🏁 Als Bewerbsstage</button><button class="btn sm dark" data-clubl="${c.n}">📐 Layout mit Maßen${STAGES.some(s=>s.id==="clublayout:"+c.n)?" ✓":""}</button><button class="btn sm" data-club="${c.n}">Als Vorlage öffnen</button><button class="btn sm" data-clubp="${c.n}">🖨️ Drucken</button></div></div></div>`; }).join("")}</div>`;
   const haveScsa = !!ruleFile("scsa");
-  h += `<h3>Standard-Stages (SCSA)</h3>
-    <div class="info">Die 8 offiziellen Steel-Challenge-Stages mit den Maßen aus den offiziellen SCSA-Diagrammen (Ausgabe September 2026) – Entfernungen ab Vorderkante der Box.
+  h += `<h3>Standard-Stages (SCSA / ASCSA)</h3>
+    <div class="info">Die offiziellen Steel-Challenge-Stages SC-101 bis SC-108 (Maße aus den SCSA-Diagrammen, gleich wie im ASCSA-Regelwerk) und neu SC-109 High Noon aus dem österreichischen ASCSA-Regelwerk – Entfernungen ab Vorderkante der Box. SC-110 Thunderstorm fehlt noch, weil das Diagramm im Regelwerk leer ist.
     „Offizielles Diagramm“ zeigt die Originalseite aus dem ASCSA-Regelwerk (in der App enthalten).</div>
     <div class="st-grid">${STD.map((st,i) => `<div class="st-card">${stageSVGString(Object.assign({W:20,D:Math.max(25,Math.ceil(Math.max(...st.items.map(x=>x.y))+3))}, st))}<div class="b"><b>${esc(st.code)} · ${esc(st.name)}</b><small>${esc(st.facts)}</small>
       <div class="row"><button class="btn sm use" data-use="std:${i}">🏁 Als Bewerbsstage</button><button class="btn sm dark" data-std="${i}">Als Vorlage öffnen</button><button class="btn sm" data-off="${i}">Offizielles Diagramm</button></div></div></div>`).join("")}</div>`;
