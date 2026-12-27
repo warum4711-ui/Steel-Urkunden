@@ -606,6 +606,8 @@ function loadSettings(){
   return Object.assign({}, DEFAULTS, s, {divs:Object.assign({}, s.divs||{}), rules:(s.rules||[])});
 }
 function saveSettings(){ try{ localStorage.setItem(LS_SETTINGS, JSON.stringify(S)); }catch(e){} }
+/* Tippfehler-Division „PPC“ (letzter Bewerb) einmalig entfernen */
+try{ if(S.divs && S.divs.PPC && !S.ppcFix){ delete S.divs.PPC; } if(!S.ppcFix){ S.ppcFix = 1; saveSettings(); } }catch(e){}
 function rules(){
   const out = DEFAULT_RULES.map(r => Object.assign({}, r, (S.rules.find(x=>x.id===r.id)||{})));
   S.rules.filter(x => !DEFAULT_RULES.some(r=>r.id===x.id) && !x.deleted).forEach(x => out.push(Object.assign({}, x)));
@@ -1881,8 +1883,10 @@ function tnDivOpts(){
 function tnAllDivs(){
   const c = tnCfg(), l = ASCSA_DIVS.slice();
   const add = d => { if(d && !l.includes(d)) l.push(d); };
-  c.extraDivs.forEach(add); (c.divs||[]).forEach(add); (TN && TN.rows || []).forEach(r => add(r.div));
-  if(M) (M.def.match_shooters||[]).forEach(s => add(s.sh_dvp));
+  c.extraDivs.forEach(add); (TN && TN.rows || []).forEach(r => add(r.div));
+  if(M) (M.def.match_shooters||[]).filter(s => !s.sh_del).forEach(s => add(s.sh_dvp));   // gelöschte Schützen zählen nicht
+  /* angehakte Divisionen, die nirgends mehr vorkommen (z. B. Tippfehler „PPC“), fallen weg */
+  if(TN && TN.cfg && TN.cfg.divs){ const keep = TN.cfg.divs.filter(d => l.includes(d)); if(keep.length !== TN.cfg.divs.length){ TN.cfg.divs = keep; saveTN(); } }
   return l;
 }
 function tnRecalc(){ if(M){ R = compute(); updateBar(); } }
